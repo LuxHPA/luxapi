@@ -351,8 +351,13 @@ public enum StepKind
     Modulate,
 
     /// <summary>
-    /// The SoX process of the chain writes the output format: the PCM integer at the depth the player declares, or
-    /// the DSD bitstream
+    /// The Opus encoder of the SoX process, at its bit rate
+    /// </summary>
+    Encode,
+
+    /// <summary>
+    /// The SoX process of the chain writes the output format: the PCM integer at the depth the player declares, the
+    /// DSD bitstream, or the Opus packets
     /// </summary>
     Write,
 
@@ -378,6 +383,7 @@ public enum StepKind
 [JsonPolymorphic(TypeDiscriminatorPropertyName = "format")]
 [JsonDerivedType(typeof(Pcm), "pcm")]
 [JsonDerivedType(typeof(Dsd), "dsd")]
+[JsonDerivedType(typeof(Opus), "opus")]
 public abstract record StepFormat
 {
     /// <summary>
@@ -395,6 +401,14 @@ public abstract record StepFormat
     /// <param name="BitRateHz">The bit rate per channel</param>
     /// <param name="Channels">The channels</param>
     public sealed record Dsd(uint BitRateHz, ushort Channels) : StepFormat;
+
+    /// <summary>
+    /// Opus packets
+    /// </summary>
+    /// <param name="SampleRateHz">The rate they decode to</param>
+    /// <param name="Channels">The channels</param>
+    /// <param name="BitrateKbps">The bit rate the encoder aims at</param>
+    public sealed record Opus(uint SampleRateHz, ushort Channels, uint BitrateKbps) : StepFormat;
 }
 
 /// <summary>
