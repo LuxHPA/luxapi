@@ -4,12 +4,10 @@ using System.Text.Json.Serialization;
 namespace LuxHPA.Api;
 
 /// <summary>
-/// What the installation fixed at start: version, listeners, timeouts, engines
+/// What the installation fixed at start: version, address, timeouts, engines
 /// </summary>
 /// <param name="Version">The server version</param>
-/// <param name="HttpAddress">The address of the API</param>
-/// <param name="PlayerControlAddress">The control listener of the players</param>
-/// <param name="PlayerAudioAddress">The audio listener of the players</param>
+/// <param name="HttpAddress">The address of the API, the interface and the connections of the players</param>
 /// <param name="PlayerHeartbeatMs">Time between two heartbeats to a player</param>
 /// <param name="PlayerTimeoutMs">Silence after which a player is dropped</param>
 /// <param name="LoginRequired">A session needs the administrator password</param>
@@ -19,8 +17,6 @@ namespace LuxHPA.Api;
 public sealed record SystemInfo(
     string Version,
     IPEndPoint HttpAddress,
-    IPEndPoint PlayerControlAddress,
-    IPEndPoint PlayerAudioAddress,
     ulong PlayerHeartbeatMs,
     ulong PlayerTimeoutMs,
     bool LoginRequired,
