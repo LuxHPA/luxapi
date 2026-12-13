@@ -16,6 +16,7 @@ public sealed record PlayerConversion(bool BitPerfect, ConversionMode Mode);
 [JsonPolymorphic(TypeDiscriminatorPropertyName = "kind")]
 [JsonDerivedType(typeof(Automatic), "automatic")]
 [JsonDerivedType(typeof(PerSource), "per_source")]
+[JsonDerivedType(typeof(Opus), "opus")]
 public abstract record ConversionMode
 {
     /// <summary>
@@ -29,6 +30,12 @@ public abstract record ConversionMode
     /// <param name="Pcm">The conversion of PCM sources</param>
     /// <param name="Dsd">The conversion of DSD sources</param>
     public sealed record PerSource(ConversionSection Pcm, ConversionSection Dsd) : ConversionMode;
+
+    /// <summary>
+    /// Every source encoded to Opus at 48 kHz, in variable bit rate
+    /// </summary>
+    /// <param name="BitrateKbps">The bit rate the encoder aims at, one of <see cref="ConversionOptions.Opus"/></param>
+    public sealed record Opus(uint BitrateKbps) : ConversionMode;
 }
 
 /// <summary>
@@ -564,12 +571,14 @@ public sealed record ConversionView(
 /// <param name="Phases">The resampler phases</param>
 /// <param name="SdmFilters">The SDM filters</param>
 /// <param name="Trellis">The default trellis and the range of each of its settings</param>
+/// <param name="Opus">The bit rates of an Opus output, ascending; <see langword="null"/> when the player does not declare Opus</param>
 public sealed record ConversionOptions(
     SectionOptions Pcm,
     SectionOptions Dsd,
     IReadOnlyList<Phase> Phases,
     IReadOnlyList<SdmFilter> SdmFilters,
-    TrellisRanges Trellis);
+    TrellisRanges Trellis,
+    IReadOnlyList<uint>? Opus);
 
 /// <summary>
 /// The choices the player's formats allow for sources of one kind
@@ -699,6 +708,11 @@ public enum IssueField
     Resampler,
 
     /// <summary>
+    /// The bit rate of an Opus output
+    /// </summary>
+    Bitrate,
+
+    /// <summary>
     /// The profile assigned to the player
     /// </summary>
     Profile,
@@ -784,6 +798,11 @@ public enum IssueCode
     /// The source rate is below the lowest the server plays
     /// </summary>
     SourceRateBelowMinimum,
+
+    /// <summary>
+    /// An Opus output on a player that does not declare Opus
+    /// </summary>
+    OpusNotAccepted,
 }
 
 /// <summary>

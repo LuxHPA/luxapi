@@ -10,6 +10,7 @@ namespace LuxHPA.Api;
 [JsonPolymorphic(TypeDiscriminatorPropertyName = "format")]
 [JsonDerivedType(typeof(Pcm), "pcm")]
 [JsonDerivedType(typeof(Dsd), "dsd")]
+[JsonDerivedType(typeof(Opus), "opus")]
 public abstract record AudioFormat
 {
     /// <summary>
@@ -43,6 +44,13 @@ public abstract record AudioFormat
         uint BitRateHz,
         ushort Channels,
         DsdBitOrder BitOrder) : AudioFormat;
+
+    /// <summary>
+    /// Opus packets, which decode to <paramref name="SampleRateHz"/> in <paramref name="Channels"/>
+    /// </summary>
+    /// <param name="SampleRateHz">The rate the packets decode to</param>
+    /// <param name="Channels">The channels</param>
+    public sealed record Opus(uint SampleRateHz, ushort Channels) : AudioFormat;
 }
 
 /// <summary>
