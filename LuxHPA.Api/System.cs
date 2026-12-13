@@ -10,7 +10,7 @@ namespace LuxHPA.Api;
 /// <param name="HttpAddress">The address of the API, the interface and the connections of the players</param>
 /// <param name="PlayerHeartbeatMs">Time between two heartbeats to a player</param>
 /// <param name="PlayerTimeoutMs">Silence after which a player is dropped</param>
-/// <param name="LoginRequired">A session needs the administrator password</param>
+/// <param name="LoginRequired">The request came through the proxy: a session needs the login</param>
 /// <param name="Engine">The startup verification of sox_ng2</param>
 /// <param name="Vulkan">The startup probe of the Vulkan device of sox_ng2</param>
 /// <param name="Sources">The kinds of music server the settings take</param>
