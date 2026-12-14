@@ -9,7 +9,10 @@ namespace LuxHPA.Api;
 /// <param name="PasswordSet">The password of the remote access is set</param>
 /// <param name="TotpEnabled">The second factor is set</param>
 /// <param name="Devices">The devices with a refresh token that is not revoked, the last used first</param>
-public sealed record RemoteAccess(bool PasswordSet, bool TotpEnabled, IReadOnlyList<RemoteDevice> Devices);
+/// <param name="Locked">
+/// The login is closed by too many wrong passwords or codes of all clients, until it is reopened from the home network
+/// </param>
+public sealed record RemoteAccess(bool PasswordSet, bool TotpEnabled, IReadOnlyList<RemoteDevice> Devices, bool Locked = false);
 
 /// <summary>
 /// A device that logged in through the proxy, with the refresh token it keeps
