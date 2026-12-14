@@ -24,6 +24,7 @@ namespace LuxHPA.Api.Json;
 [JsonSerializable(typeof(RemoteAccess))]
 [JsonSerializable(typeof(TotpSetup))]
 [JsonSerializable(typeof(TotpActivation))]
+[JsonSerializable(typeof(PasswordUpdate))]
 [JsonSerializable(typeof(SetupState))]
 [JsonSerializable(typeof(RuntimeSettings))]
 [JsonSerializable(typeof(SettingsUpdate))]

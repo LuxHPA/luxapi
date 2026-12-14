@@ -6,7 +6,7 @@ namespace LuxHPA.Api;
 /// <summary>
 /// The access through the proxy: whether a login is possible, and the devices that keep a refresh token
 /// </summary>
-/// <param name="PasswordSet">The server has an administrator password</param>
+/// <param name="PasswordSet">The password of the remote access is set</param>
 /// <param name="TotpEnabled">The second factor is set</param>
 /// <param name="Devices">The devices with a refresh token that is not revoked, the last used first</param>
 public sealed record RemoteAccess(bool PasswordSet, bool TotpEnabled, IReadOnlyList<RemoteDevice> Devices);
@@ -49,6 +49,18 @@ public sealed record TotpActivation(string Secret, string Code)
 {
     /// <summary>
     /// Lists nothing: the secret and the code never reach a log
+    /// </summary>
+    private bool PrintMembers(StringBuilder builder) => false;
+}
+
+/// <summary>
+/// The new password of the remote access
+/// </summary>
+/// <param name="Password">The password, not empty</param>
+public sealed record PasswordUpdate(string Password)
+{
+    /// <summary>
+    /// Lists nothing: the password never reaches a log
     /// </summary>
     private bool PrintMembers(StringBuilder builder) => false;
 }

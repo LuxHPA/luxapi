@@ -54,6 +54,15 @@ public sealed class RecordPrintingTests
     }
 
     /// <summary>
+    /// The new password of the remote access lists none of its members
+    /// </summary>
+    [Fact]
+    public void PasswordUpdateHidesPassword()
+    {
+        Assert.Equal("PasswordUpdate { }", new PasswordUpdate("secret").ToString());
+    }
+
+    /// <summary>
     /// The credentials list the user name only
     /// </summary>
     [Fact]

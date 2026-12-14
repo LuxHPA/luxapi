@@ -22,7 +22,7 @@ public sealed record HealthResponse(
 
 /// <summary>
 /// A login. A direct connection opens its session without checking anything; through the proxy the login needs the
-/// administrator password and the code of the second factor
+/// password of the remote access and the code of the second factor
 /// </summary>
 /// <param name="Password">The password</param>
 /// <param name="Totp">The code of the second factor, six digits; <see langword="null"/> without one</param>
