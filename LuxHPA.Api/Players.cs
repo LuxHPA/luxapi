@@ -261,12 +261,18 @@ public sealed record StepClip(int Step, ulong Samples);
 /// The arguments of the SoX process the step stands for: the reading of the source, and the chain with all its
 /// effects on its write step. Empty for the other steps.
 /// </param>
+/// <param name="Command">
+/// The command line of the SoX process the step stands for, exactly as the process starts: the executable, the global
+/// options and the arguments, with those of the playing epoch on the write step. Empty for the other steps, and for the
+/// write step until the epoch is prepared.
+/// </param>
 /// <param name="Output">The signal format at the step's output</param>
 public sealed record SignalStep(
     StepKind Kind,
     JsonObject Params,
     IReadOnlyList<IReadOnlyList<string>> Effects,
     IReadOnlyList<string> Args,
+    IReadOnlyList<string> Command,
     StepFormat Output);
 
 /// <summary>
