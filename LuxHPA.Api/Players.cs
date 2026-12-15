@@ -276,6 +276,28 @@ public sealed record SignalStep(
     StepFormat Output);
 
 /// <summary>
+/// The command line of a <see cref="SignalStep.Command"/> as text
+/// </summary>
+public static class CommandLine
+{
+    #region Public methods
+
+    /// <summary>
+    /// A command line as a POSIX shell reads it: an argument made only of characters the shell leaves alone stays as
+    /// it is, any other one goes in single quotes, a single quote of its own written as <c>'\''</c>
+    /// </summary>
+    /// <param name="command">The executable, then its arguments</param>
+    /// <returns>The command line</returns>
+    public static string Posix(IReadOnlyList<string> command) =>
+        string.Join(' ', command.Select(argument =>
+            argument.Length > 0 && argument.All(character => char.IsAsciiLetterOrDigit(character) || "@%+=:,./_-".Contains(character))
+                ? argument
+                : "'" + argument.Replace("'", "'\\''", StringComparison.Ordinal) + "'"));
+
+    #endregion
+}
+
+/// <summary>
 /// What a stage of the signal path does
 /// </summary>
 [JsonConverter(typeof(SnakeCaseEnumConverter<StepKind>))]
