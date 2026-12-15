@@ -25,14 +25,9 @@ public enum ServerLogLevel
     Info,
 
     /// <summary>
-    /// Debugging details too
+    /// Every line: debugging details too
     /// </summary>
     Debug,
-
-    /// <summary>
-    /// Everything
-    /// </summary>
-    Trace,
 }
 
 /// <summary>
@@ -78,6 +73,11 @@ public sealed record LogLevelChange(ServerLogLevel Level);
 public enum PlayerLogLevel
 {
     /// <summary>
+    /// Errors only
+    /// </summary>
+    Error,
+
+    /// <summary>
     /// Warnings and errors
     /// </summary>
     Warn,
@@ -88,14 +88,9 @@ public enum PlayerLogLevel
     Info,
 
     /// <summary>
-    /// Debug lines and the levels above
+    /// Every line: debug lines and the levels above
     /// </summary>
     Debug,
-
-    /// <summary>
-    /// Every line
-    /// </summary>
-    Trace,
 }
 
 /// <summary>
