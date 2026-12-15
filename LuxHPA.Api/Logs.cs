@@ -98,13 +98,13 @@ public enum PlayerLogLevel
 /// </summary>
 /// <param name="PlayerId">The player</param>
 /// <param name="Lines">The lines after the requested sequence</param>
-/// <param name="LatestSequence">The sequence of the newest line the player holds</param>
+/// <param name="LatestSequence">The sequence of the newest line the server keeps of the player</param>
 public sealed record PlayerLogPage(string PlayerId, IReadOnlyList<PlayerLogLine> Lines, WireU64 LatestSequence);
 
 /// <summary>
-/// A line of a player's log, relayed by the server
+/// A line of a player's log, as the server keeps it
 /// </summary>
-/// <param name="Sequence">The place of the line in the player's log</param>
+/// <param name="Sequence">The place of the line in the lines the server keeps of the player</param>
 /// <param name="PlayerJiffies">The player's clock when it wrote the line</param>
 /// <param name="UnixMs">The server's wall time of <paramref name="PlayerJiffies"/>, in milliseconds since the Unix epoch</param>
 /// <param name="Level">The level of the line</param>
@@ -113,10 +113,10 @@ public sealed record PlayerLogPage(string PlayerId, IReadOnlyList<PlayerLogLine>
 public sealed record PlayerLogLine(WireU64 Sequence, uint PlayerJiffies, ulong UnixMs, PlayerLogLevel Level, string Component, string Message);
 
 /// <summary>
-/// The log level a player applied
+/// The log level saved for a player, which it runs at while connected
 /// </summary>
 /// <param name="PlayerId">The player</param>
-/// <param name="Level">The level the player applied</param>
+/// <param name="Level">The saved level</param>
 public sealed record PlayerLogLevelView(string PlayerId, PlayerLogLevel Level);
 
 /// <summary>
