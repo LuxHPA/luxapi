@@ -77,17 +77,17 @@ public sealed record PlayerLive(PlayerSnapshot? Snapshot, ulong Revision);
 public sealed record PlayerSnapshot(ControlPlayer Player, NowPlaying? NowPlaying, QueueSummary Queue, Waveform? Waveform = null);
 
 /// <summary>
-/// The envelope of the current track as LuxDSP measured it while the track played: one peak per channel every
-/// <paramref name="Step"/> seconds from the start of the track, each a byte where 0 is not known, 1 is −60 dBFS or less
-/// and 255 is 0 dBFS, linear in dB in between. The interfaces draw bars only behind the cursor of the progress, and
+/// The envelope of the current track as LuxDSP measured it while the track played: the RMS of each channel against
+/// digital full scale every <paramref name="Step"/> seconds from the start of the track, each a byte where 0 is not
+/// known, 1 is −40 dBFS or less and 255 is −3 dBFS or more, linear in dB in between. The interfaces draw bars only behind the cursor of the progress, and
 /// the thread ahead of it and where a byte is 0
 /// </summary>
 /// <param name="Track">Grows when the track changes or plays again from its start: a new value starts a new envelope</param>
 /// <param name="Step">The seconds of the track each byte covers</param>
 /// <param name="Duration">The duration of the track in seconds</param>
 /// <param name="Position">The position in the track in seconds when the message was built</param>
-/// <param name="Left">The peaks of the left channel, base64</param>
-/// <param name="Right">The peaks of the right channel, base64</param>
+/// <param name="Left">The levels of the left channel, base64</param>
+/// <param name="Right">The levels of the right channel, base64</param>
 public sealed record Waveform(ulong Track, double Step, double Duration, double Position, string Left, string Right);
 
 /// <summary>
