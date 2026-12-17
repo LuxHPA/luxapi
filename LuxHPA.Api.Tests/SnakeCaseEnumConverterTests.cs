@@ -53,6 +53,18 @@ public sealed class SnakeCaseEnumConverterTests
     }
 
     /// <summary>
+    /// <see cref="SnakeCaseEnumConverter{T}.TryParse"/> takes the JSON names a query string gives, and only them
+    /// </summary>
+    [Fact]
+    public void ParsesQueryNames()
+    {
+        Assert.True(SnakeCaseEnumConverter<LibrarySort>.TryParse("most_played", out LibrarySort parsed));
+        Assert.Equal(LibrarySort.MostPlayed, parsed);
+        Assert.False(SnakeCaseEnumConverter<LibrarySort>.TryParse("MostPlayed", out _));
+        Assert.False(SnakeCaseEnumConverter<LibrarySort>.TryParse("1", out _));
+    }
+
+    /// <summary>
     /// Another spelling is refused with the list of the names
     /// </summary>
     [Fact]
