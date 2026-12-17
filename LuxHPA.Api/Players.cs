@@ -22,6 +22,8 @@ namespace LuxHPA.Api;
 /// <param name="SignalPath">The path of the playing epoch</param>
 /// <param name="CapacityWait">The player waits for a free pipeline before it can play</param>
 /// <param name="PlayerJiffies">The latest reading of the player's clock, in milliseconds</param>
+/// <param name="Suspended">The player lost its connections and its session waits for it to resume; the player leaves the
+/// list when it does not resume in time</param>
 public sealed record PlayerStatus(
     string Id,
     string Name,
@@ -37,7 +39,8 @@ public sealed record PlayerStatus(
     ProfileRevisionPresence? ProfileRevision,
     SignalPathPresence? SignalPath,
     bool CapacityWait,
-    uint PlayerJiffies);
+    uint PlayerJiffies,
+    bool Suspended = false);
 
 /// <summary>
 /// The addresses the player's connections come from, as text
