@@ -4,12 +4,26 @@ using System.Text.Json;
 namespace LuxHPA.Api.Tests;
 
 /// <summary>
-/// Pins the JSON of the Opus formats and of the authentication records, written and read back through the base types
+/// Pins the JSON of the Opus formats, of the envelope of a track and of the authentication records, written and read back through the base types
 /// that carry the discriminators
 /// </summary>
 public sealed class JsonRoundTripTests
 {
     #region Public methods
+
+    /// <summary>
+    /// The envelope of a track carries its peaks as base64 next to the step, the duration and the position, as the server
+    /// writes it
+    /// </summary>
+    [Fact]
+    public void WaveformRoundTrips()
+    {
+        Waveform waveform = new Waveform(3, 0.25, 180.5, 12.75, "AQL/", "AAH+");
+        string json = JsonSerializer.Serialize(waveform, ApiJsonContext.Relaxed.Waveform);
+
+        Assert.Equal("{\"track\":3,\"step\":0.25,\"duration\":180.5,\"position\":12.75,\"left\":\"AQL/\",\"right\":\"AAH+\"}", json);
+        Assert.Equal(waveform, JsonSerializer.Deserialize(json, ApiJsonContext.Relaxed.Waveform));
+    }
 
     /// <summary>
     /// An Opus conversion is the <c>opus</c> kind with its bit rate

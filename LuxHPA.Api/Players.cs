@@ -81,6 +81,7 @@ public sealed record ProfileRevisionPresence(long Desired, long? Applied);
 /// <param name="Underruns">Times the player's output ran out of audio while playing, since it connected</param>
 /// <param name="ErrorCode">Where the track failed</param>
 /// <param name="Issues">Why the conversion refused the track</param>
+/// <param name="Waveform">The envelope of the track the player plays, when LuxDSP measures it</param>
 public sealed record PlaybackPresence(
     PlaybackState State,
     WireU64 Position,
@@ -90,7 +91,8 @@ public sealed record PlaybackPresence(
     WireU64? BufferCapacityUnits,
     ulong Underruns,
     PlaybackErrorCode? ErrorCode,
-    IReadOnlyList<ConversionIssue> Issues);
+    IReadOnlyList<ConversionIssue> Issues,
+    Waveform? Waveform = null);
 
 /// <summary>
 /// The state of an epoch on the player

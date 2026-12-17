@@ -71,7 +71,24 @@ public sealed record PlayerLive(PlayerSnapshot? Snapshot, ulong Revision);
 /// <param name="Player">The state of the player</param>
 /// <param name="NowPlaying">The current track, when there is one</param>
 /// <param name="Queue">The summary of the queue</param>
-public sealed record PlayerSnapshot(ControlPlayer Player, NowPlaying? NowPlaying, QueueSummary Queue);
+/// <param name="Waveform">
+/// The envelope of the current track, when the player is a LuxDSP player whose track LuxDSP measures
+/// </param>
+public sealed record PlayerSnapshot(ControlPlayer Player, NowPlaying? NowPlaying, QueueSummary Queue, Waveform? Waveform = null);
+
+/// <summary>
+/// The envelope of the current track as LuxDSP measured it while the track played: one peak per channel every
+/// <paramref name="Step"/> seconds from the start of the track, each a byte where 0 is not known, 1 is −60 dBFS or less
+/// and 255 is 0 dBFS, linear in dB in between. The interfaces draw bars only behind the cursor of the progress, and
+/// the thread ahead of it and where a byte is 0
+/// </summary>
+/// <param name="Track">Grows when the track changes or plays again from its start: a new value starts a new envelope</param>
+/// <param name="Step">The seconds of the track each byte covers</param>
+/// <param name="Duration">The duration of the track in seconds</param>
+/// <param name="Position">The position in the track in seconds when the message was built</param>
+/// <param name="Left">The peaks of the left channel, base64</param>
+/// <param name="Right">The peaks of the right channel, base64</param>
+public sealed record Waveform(ulong Track, double Step, double Duration, double Position, string Left, string Right);
 
 /// <summary>
 /// The state of a player
@@ -342,6 +359,10 @@ public sealed record QueueItem(
 /// The pages of albums carry the format only of the albums whose format the music server already read; the others take
 /// it from <c>/api/library/albums/formats</c>
 /// </param>
+/// <param name="Waveforms">
+/// The LuxDSP players measure the envelope of their tracks and send it as <see cref="PlayerSnapshot.Waveform"/> and
+/// <see cref="PlaybackPresence.Waveform"/>
+/// </param>
 public sealed record ControlInfo(
     [property: JsonPropertyName("server_name")] string MusicServerName,
     ControlState State,
@@ -352,7 +373,8 @@ public sealed record ControlInfo(
     LibraryIndexes? Indexes = null,
     LibraryFilters? Filters = null,
     bool ShufflePlay = false,
-    bool AlbumFormats = false);
+    bool AlbumFormats = false,
+    bool Waveforms = false);
 
 /// <summary>
 /// An order of a list of the library
