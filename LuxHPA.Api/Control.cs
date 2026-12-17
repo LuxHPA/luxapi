@@ -338,6 +338,10 @@ public sealed record QueueItem(
 /// <param name="ShufflePlay">
 /// An artist, an album, a genre or a saved playlist of the library takes <see cref="ItemAction.PlayShuffled"/>
 /// </param>
+/// <param name="AlbumFormats">
+/// The pages of albums carry the format only of the albums whose format the music server already read; the others take
+/// it from <c>/api/library/albums/formats</c>
+/// </param>
 public sealed record ControlInfo(
     [property: JsonPropertyName("server_name")] string MusicServerName,
     ControlState State,
@@ -347,7 +351,8 @@ public sealed record ControlInfo(
     LibrarySorts? Sorts = null,
     LibraryIndexes? Indexes = null,
     LibraryFilters? Filters = null,
-    bool ShufflePlay = false);
+    bool ShufflePlay = false,
+    bool AlbumFormats = false);
 
 /// <summary>
 /// An order of a list of the library
@@ -664,6 +669,17 @@ public sealed record Album(
     int? SampleRate = null,
     int? BitDepth = null,
     bool MixedFormats = false);
+
+/// <summary>
+/// The format of an album of the library, as <c>/api/library/albums/formats</c> answers it; a value the music server
+/// does not have is <see langword="null"/>
+/// </summary>
+/// <param name="Ref">The reference of the album</param>
+/// <param name="Codec">The codec of the tracks, such as <c>FLAC</c></param>
+/// <param name="SampleRate">The sample rate in Hz</param>
+/// <param name="BitDepth">The bits per sample</param>
+/// <param name="MixedFormats">The tracks have different formats, and the album has none of its own</param>
+public sealed record AlbumFormat(string Ref, string? Codec, int? SampleRate, int? BitDepth, bool MixedFormats);
 
 /// <summary>
 /// A track of the library or of an online service

@@ -111,6 +111,7 @@ namespace LuxHPA.Api.Json;
 [JsonSerializable(typeof(Page<CatalogItem>), TypeInfoPropertyName = "PageCatalogItem")]
 [JsonSerializable(typeof(Page<Service>), TypeInfoPropertyName = "PageService")]
 [JsonSerializable(typeof(List<IndexLetter>))]
+[JsonSerializable(typeof(List<AlbumFormat>))]
 [JsonSerializable(typeof(CatalogDetail))]
 [JsonSerializable(typeof(CatalogFolder))]
 [JsonSerializable(typeof(ArtistDetail))]
