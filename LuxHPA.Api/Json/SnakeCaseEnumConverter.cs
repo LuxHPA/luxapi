@@ -67,6 +67,14 @@ public sealed class SnakeCaseEnumConverter<[DynamicallyAccessedMembers(Dynamical
     /// <returns>Its name in JSON</returns>
     public static string Name(T value) => s_names[value];
 
+    /// <summary>
+    /// The member whose JSON name is <paramref name="name"/>, as a query string gives it
+    /// </summary>
+    /// <param name="name">The name in JSON</param>
+    /// <param name="value">The member, when the name is known</param>
+    /// <returns>Whether the name is known</returns>
+    public static bool TryParse(string name, out T value) => s_values.TryGetValue(name, out value);
+
     /// <inheritdoc/>
     public override T Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
     {

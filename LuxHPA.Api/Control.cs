@@ -332,6 +332,12 @@ public sealed record QueueItem(
 /// The lists of the library that tell where each initial letter starts; <see langword="null"/> from a music server
 /// that tells none
 /// </param>
+/// <param name="Filters">
+/// The lists of the library that take a <c>filter</c>; <see langword="null"/> from a music server that tells none
+/// </param>
+/// <param name="ShufflePlay">
+/// An artist, an album, a genre or a saved playlist of the library takes <see cref="ItemAction.PlayShuffled"/>
+/// </param>
 public sealed record ControlInfo(
     [property: JsonPropertyName("server_name")] string MusicServerName,
     ControlState State,
@@ -339,7 +345,9 @@ public sealed record ControlInfo(
     bool EditableQueue,
     bool ArtistImage,
     LibrarySorts? Sorts = null,
-    LibraryIndexes? Indexes = null);
+    LibraryIndexes? Indexes = null,
+    LibraryFilters? Filters = null,
+    bool ShufflePlay = false);
 
 /// <summary>
 /// An order of a list of the library
@@ -366,6 +374,16 @@ public enum LibrarySort
     /// By the album, A to Z, then by the disc and the number of the track
     /// </summary>
     Album,
+
+    /// <summary>
+    /// By the date the item was added to the library, newest first
+    /// </summary>
+    Added,
+
+    /// <summary>
+    /// By the number of plays, most played first
+    /// </summary>
+    MostPlayed,
 }
 
 /// <summary>
@@ -386,12 +404,26 @@ public sealed record LibrarySorts(
 
 /// <summary>
 /// The lists of the library that tell where each initial letter starts, with
-/// <c>/api/library/{list}/index</c>
+/// <c>/api/library/{list}/index</c>, in each order whose first key is a name or a title; in the other orders, as
+/// <see cref="LibrarySort.Year"/>, the list has no letters. The letters are those of the whole list, without a
+/// <c>filter</c>.
 /// </summary>
 /// <param name="Artists">The artists tell it</param>
 /// <param name="Albums">The albums tell it</param>
 /// <param name="Genres">The genres tell it</param>
 public sealed record LibraryIndexes(bool Artists, bool Albums, bool Genres);
+
+/// <summary>
+/// The lists of the library that take a <c>filter</c>, the text the names or the titles of their items hold, as the
+/// music server matches it; a filtered list may come in the order of relevance of the music server rather than in the
+/// order asked
+/// </summary>
+/// <param name="Artists">The artists take it</param>
+/// <param name="Albums">The albums take it</param>
+/// <param name="Tracks">The tracks take it</param>
+/// <param name="Genres">The genres take it</param>
+/// <param name="Playlists">The saved playlists take it</param>
+public sealed record LibraryFilters(bool Artists, bool Albums, bool Tracks, bool Genres, bool Playlists);
 
 /// <summary>
 /// Where an initial letter starts in a list of the library: the index of its first item in the order asked. The letters
@@ -613,8 +645,25 @@ public sealed record Artist(string Ref, string Name, string? ImageKey, bool Star
 /// <param name="StartsRadio">The album takes <see cref="ItemAction.StartRadio"/></param>
 /// <param name="FromService">The album comes from an online service and opens as a folder of its catalog</param>
 /// <param name="ArtistRef">The reference of the artist, where the music server tells it</param>
+/// <param name="Codec">The codec of the tracks, such as <c>FLAC</c>, where the music server tells it</param>
+/// <param name="SampleRate">The sample rate in Hz, where the music server tells it</param>
+/// <param name="BitDepth">The bits per sample, where the music server tells it</param>
+/// <param name="MixedFormats">
+/// The tracks have different formats, and the album has none of its own; false where the music server does not tell
+/// </param>
 public sealed record Album(
-    string Ref, string Title, string? Artist, int? Year, string? ImageKey, bool StartsRadio, bool FromService, string? ArtistRef);
+    string Ref,
+    string Title,
+    string? Artist,
+    int? Year,
+    string? ImageKey,
+    bool StartsRadio,
+    bool FromService,
+    string? ArtistRef,
+    string? Codec = null,
+    int? SampleRate = null,
+    int? BitDepth = null,
+    bool MixedFormats = false);
 
 /// <summary>
 /// A track of the library or of an online service
@@ -830,6 +879,12 @@ public enum ItemAction
     /// Starts a radio from the item
     /// </summary>
     StartRadio,
+
+    /// <summary>
+    /// Plays the tracks of an artist, an album, a genre or a saved playlist of the library now, shuffled, with
+    /// <see cref="ControlInfo.ShufflePlay"/>; the shuffle of the player may stay on
+    /// </summary>
+    PlayShuffled,
 }
 
 /// <summary>
