@@ -340,7 +340,7 @@ public sealed record QueueItem(
 /// <param name="MusicServerName">The name of the music server, as the interfaces show it</param>
 /// <param name="State">The state of the connection to the music server</param>
 /// <param name="ZoneName">The music server gives the player a name of its own, which the player settings show</param>
-/// <param name="EditableQueue">The queue can be reordered, its items removed and cleared</param>
+/// <param name="EditableQueue">The queue can be reordered, its items removed and the items after the current one cleared</param>
 /// <param name="ArtistImage">The current track has an image of the artist</param>
 /// <param name="Sorts">
 /// The orders each list of the library takes; <see langword="null"/> from a music server that tells none
@@ -573,7 +573,8 @@ public abstract record PlayerCommand
     public sealed record RemoveFromQueue(int Index) : PlayerCommand;
 
     /// <summary>
-    /// Empties the queue, with <see cref="ControlInfo.EditableQueue"/>
+    /// Removes the items after the current item of the queue, all of them when the queue has no current item, with
+    /// <see cref="ControlInfo.EditableQueue"/>; the current item, the ones before it and the playback stay
     /// </summary>
     public sealed record ClearQueue : PlayerCommand;
 
