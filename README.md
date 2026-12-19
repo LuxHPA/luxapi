@@ -1,10 +1,10 @@
 # LuxApi
 
 The types of the HTTP API and of the live hub of LuxDSP, the server of
-[LuxHPA](https://luxhpa.github.io). LuxDSP, its admin interface and the LuxDroid app share them
+[Lux High Precision Audio](https://luxhpa.github.io). LuxDSP, its admin interface and the LuxDroid app share them
 through one JSON context.
 
-To download, install and use LuxHPA, see [luxhpa.github.io](https://luxhpa.github.io).
+To download, install and use Lux, see [luxhpa.github.io](https://luxhpa.github.io).
 
 ## Build
 
