@@ -88,6 +88,10 @@ public sealed record ListedDevice(OutputBackend Backend, string Id, string Name,
 /// <param name="StateReason">Why the player is <see cref="PlayerState.ToConfigure"/></param>
 /// <param name="Name">The name LuxDSP gave the player; <see langword="null"/> until it is activated</param>
 /// <param name="Config">The saved configuration; <see langword="null"/> until it is activated</param>
+/// <param name="DeviceName">
+/// The name the device of <paramref name="Config"/> had when it was saved, which names it while the player does not
+/// list it; <see langword="null"/> for the default device of the system
+/// </param>
 /// <param name="Connected">The list, the choices and the checks need the player connected</param>
 /// <param name="Devices">The devices the player lists; <see langword="null"/> when it is not connected or configures itself</param>
 /// <param name="Choices">What the configuration can be set to; <see langword="null"/> as <paramref name="Devices"/></param>
@@ -98,6 +102,7 @@ public sealed record OutputConfigView(
     StateReason? StateReason,
     string? Name,
     OutputConfig? Config,
+    string? DeviceName,
     bool Connected,
     IReadOnlyList<ListedDevice>? Devices,
     OutputConfigChoices? Choices,

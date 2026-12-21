@@ -156,7 +156,7 @@ public sealed class JsonRoundTripTests
         OutputBackend alsa = new OutputBackend(OutputBackendKind.Alsa);
         OutputConfigView view = new OutputConfigView(
             "luxplayer-0123456789abcdef", PlayerState.ToConfigure, new StateReason(StateReasonKind.Rejected, ConfigError.MixerAbsent, "no PCM"),
-            "Studio", null, true,
+            "Studio", null, "USB DAC", true,
             [new ListedDevice(alsa, "hw:CARD=DAC,DEV=0", "hw:CARD=DAC,DEV=0", "USB DAC", [new MixerChoice("PCM", 0, null)])],
             new OutputConfigChoices(
                 [new DeviceRef(alsa, null), new DeviceRef(alsa, "hw:CARD=DAC,DEV=0")], [VolumeControl.Software, VolumeControl.Hardware],
@@ -166,6 +166,7 @@ public sealed class JsonRoundTripTests
         string json = JsonSerializer.Serialize(view, ApiJsonContext.Default.OutputConfigView);
 
         Assert.Contains("\"state\":\"to_configure\",\"state_reason\":{\"kind\":\"rejected\",\"code\":\"mixer_absent\",\"message\":\"no PCM\"}", json);
+        Assert.Contains("\"name\":\"Studio\",\"config\":null,\"device_name\":\"USB DAC\",\"connected\":true", json);
         Assert.Contains("\"dsd\":[\"dop24_3\",\"u32be\"]", json);
         Assert.Contains("\"advanced\":[\"device_period\",\"realtime_priority\"]", json);
         Assert.EndsWith("\"issues\":[{\"code\":\"max_rate_with_rates\",\"field\":\"rates_hz\"}]}", json);
