@@ -267,6 +267,11 @@ public enum OutputConfigIssueCode
     /// A highest rate and a list of rates together
     /// </summary>
     MaxRateWithRates,
+
+    /// <summary>
+    /// The player could not open the device to read it
+    /// </summary>
+    DeviceUnreadable,
 }
 
 /// <summary>
