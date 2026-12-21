@@ -7,7 +7,8 @@ using System.Text.Json;
 namespace LuxHPA.Api.Tests;
 
 /// <summary>
-/// Pins the JSON of the Opus formats, of the envelope of a track and of the authentication records, written and read back through the base types
+/// Pins the JSON of the Opus formats, of the envelope of a track, of the authentication records and of the output
+/// configuration, written and read back through the base types
 /// that carry the discriminators
 /// </summary>
 public sealed class JsonRoundTripTests
@@ -116,6 +117,61 @@ public sealed class JsonRoundTripTests
         Assert.Null(login.DeviceName);
         Assert.Equal("{\"password\":\"secret\",\"totp\":null,\"device_name\":null}", json);
         Assert.Equal(login, JsonSerializer.Deserialize(json, ApiJsonContext.Default.LoginRequest));
+    }
+
+    /// <summary>
+    /// The draft of a player LuxDSP configures carries its name and its output configuration with snake_case fields and
+    /// values
+    /// </summary>
+    [Fact]
+    public void OutputConfigDraftRoundTrips()
+    {
+        OutputConfig config = new OutputConfig(
+            new DeviceRef(new OutputBackend(OutputBackendKind.Alsa), "hw:CARD=DAC,DEV=0"), VolumeControl.Hardware,
+            new MixerChoice("PCM", 0, null), DsdChoice.U16le, DeviceAccess.Exclusive, null, [44_100, 96_000], 2048,
+            new BufferRequest(Frames: 4096), new PeriodRequest(Count: 4), DeviceSample.S24In32Le, OutputIo.MemoryMapped, true, false,
+            45, 250, 500, null);
+        OutputConfigDraft draft = new OutputConfigDraft("Studio", config);
+        string json = JsonSerializer.Serialize(draft, ApiJsonContext.Default.OutputConfigDraft);
+
+        Assert.Equal(
+            "{\"name\":\"Studio\",\"config\":{\"device\":{\"backend\":\"alsa\",\"id\":\"hw:CARD=DAC,DEV=0\"},\"volume\":\"hardware\"," +
+            "\"mixer\":{\"name\":\"PCM\",\"index\":0,\"id\":null},\"dsd\":\"u16le\",\"access\":\"exclusive\",\"max_rate_hz\":null," +
+            "\"rates_hz\":[44100,96000],\"output_buffer_kib\":2048,\"device_buffer\":{\"frames\":4096},\"device_period\":{\"count\":4}," +
+            "\"pcm_sample\":\"s24_in32_le\",\"io\":\"memory_mapped\",\"alsa_double_open\":true,\"alsa_pcm_bridge\":false," +
+            "\"realtime_priority\":45,\"rate_change_delay_ms\":250,\"dsd_switch_delay_ms\":500,\"idle_close_seconds\":null}}",
+            json);
+        OutputConfigDraft? read = JsonSerializer.Deserialize(json, ApiJsonContext.Default.OutputConfigDraft);
+        Assert.NotNull(read);
+        Assert.Equal(json, JsonSerializer.Serialize(read, ApiJsonContext.Default.OutputConfigDraft));
+    }
+
+    /// <summary>
+    /// The view of the output configuration carries the state and its reason, the device list, the choices and the
+    /// issues, and reads back as written
+    /// </summary>
+    [Fact]
+    public void OutputConfigViewRoundTrips()
+    {
+        OutputBackend alsa = new OutputBackend(OutputBackendKind.Alsa);
+        OutputConfigView view = new OutputConfigView(
+            "luxplayer-0123456789abcdef", PlayerState.ToConfigure, new StateReason(StateReasonKind.Rejected, ConfigError.MixerAbsent, "no PCM"),
+            "Studio", null, true,
+            [new ListedDevice(alsa, "hw:CARD=DAC,DEV=0", "hw:CARD=DAC,DEV=0", "USB DAC", [new MixerChoice("PCM", 0, null)])],
+            new OutputConfigChoices(
+                [new DeviceRef(alsa, null), new DeviceRef(alsa, "hw:CARD=DAC,DEV=0")], [VolumeControl.Software, VolumeControl.Hardware],
+                [new MixerChoice("PCM", 0, null)], [DsdChoice.Dop24_3, DsdChoice.U32be], true, [44_100, 192_000],
+                [OutputConfigField.DevicePeriod, OutputConfigField.RealtimePriority]),
+            [new OutputConfigIssue(OutputConfigIssueCode.MaxRateWithRates, OutputConfigField.RatesHz)]);
+        string json = JsonSerializer.Serialize(view, ApiJsonContext.Default.OutputConfigView);
+
+        Assert.Contains("\"state\":\"to_configure\",\"state_reason\":{\"kind\":\"rejected\",\"code\":\"mixer_absent\",\"message\":\"no PCM\"}", json);
+        Assert.Contains("\"dsd\":[\"dop24_3\",\"u32be\"]", json);
+        Assert.Contains("\"advanced\":[\"device_period\",\"realtime_priority\"]", json);
+        Assert.EndsWith("\"issues\":[{\"code\":\"max_rate_with_rates\",\"field\":\"rates_hz\"}]}", json);
+        OutputConfigView? read = JsonSerializer.Deserialize(json, ApiJsonContext.Default.OutputConfigView);
+        Assert.NotNull(read);
+        Assert.Equal(json, JsonSerializer.Serialize(read, ApiJsonContext.Default.OutputConfigView));
     }
 
     #endregion

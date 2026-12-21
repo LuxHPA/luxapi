@@ -341,9 +341,12 @@ public enum VolumeControl
 /// </summary>
 /// <param name="Version">Its version</param>
 /// <param name="Platform">The platform it runs on</param>
-/// <param name="Options">The start options that shape its output</param>
-/// <param name="Device">Its output device</param>
-public sealed record PlayerInfo(PlayerVersion Version, PlayerPlatform Platform, StartOptions Options, DeviceInfo Device);
+/// <param name="Options">
+/// The start options that shape its output; <see langword="null"/> for a player LuxDSP configures until its
+/// configuration applies
+/// </param>
+/// <param name="Device">Its output device; <see langword="null"/> as <paramref name="Options"/></param>
+public sealed record PlayerInfo(PlayerVersion Version, PlayerPlatform Platform, StartOptions? Options, DeviceInfo? Device);
 
 /// <summary>
 /// The version of a player

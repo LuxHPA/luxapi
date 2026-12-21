@@ -46,6 +46,8 @@ namespace LuxHPA.Api.Json;
 [JsonSerializable(typeof(PlayerLogLevelView))]
 [JsonSerializable(typeof(PlayerLogLevelChange))]
 [JsonSerializable(typeof(ConversionView))]
+[JsonSerializable(typeof(OutputConfigView))]
+[JsonSerializable(typeof(OutputConfigDraft))]
 [JsonSerializable(typeof(PlayerConversion))]
 [JsonSerializable(typeof(ConversionSection.Pcm), TypeInfoPropertyName = "ConversionSectionPcm")]
 [JsonSerializable(typeof(ConversionSection.Dsd), TypeInfoPropertyName = "ConversionSectionDsd")]
