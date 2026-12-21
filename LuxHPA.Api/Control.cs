@@ -34,20 +34,18 @@ public enum ControlState
 }
 
 /// <summary>
-/// A player of the music server: an LMS player or a Roon zone
+/// A LuxDSP player as the music server lists it: an LMS player or a Roon zone
 /// </summary>
 /// <param name="Id">The id of the player on the music server</param>
 /// <param name="Name">The name of the player</param>
 /// <param name="Playing">Whether the player plays</param>
-/// <param name="LuxDspPlayerId">
-/// The id of the LuxDSP player this player of the music server is, the <see cref="PlayerStatus.Id"/> of the player;
-/// <see langword="null"/> for the other players of the music server
-/// </param>
+/// <param name="LuxDspPlayerId">The id of the LuxDSP player this player of the music server is, the
+/// <see cref="PlayerStatus.Id"/> of the player</param>
 public sealed record PlayerEntry(
     string Id,
     string Name,
     bool Playing,
-    [property: JsonPropertyName("luxdsp_player_id")] string? LuxDspPlayerId);
+    [property: JsonPropertyName("luxdsp_player_id")] string LuxDspPlayerId);
 
 /// <summary>
 /// The players of the music server with their revision, as the live channel sends them
