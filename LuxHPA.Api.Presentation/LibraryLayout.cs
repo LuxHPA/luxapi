@@ -123,5 +123,27 @@ public static class LibraryLayout
         ? [LibrarySection.Artists, LibrarySection.Albums, LibrarySection.Genres]
         : [LibrarySection.Artists, LibrarySection.Albums, LibrarySection.Tracks, LibrarySection.Genres, LibrarySection.Playlists];
 
+    /// <summary>
+    /// The key of the name of a section
+    /// </summary>
+    /// <param name="section">The section</param>
+    /// <returns>The key of the text</returns>
+    public static string TextKey(LibrarySection section) => section switch
+    {
+        LibrarySection.Library => "player.roots.library",
+        LibrarySection.Favorites => "player.roots.favorites",
+        LibrarySection.RecentlyAdded => "player.roots.recently_added",
+        LibrarySection.RecentlyPlayed => "player.roots.recently_played",
+        LibrarySection.FavoriteAlbums => "home.favoriteAlbums",
+        LibrarySection.Services => "player.roots.services",
+        LibrarySection.Radio => "player.roots.radio",
+        LibrarySection.Artists => "player.library.artists",
+        LibrarySection.Albums => "player.library.albums",
+        LibrarySection.Tracks => "player.library.tracks",
+        LibrarySection.Genres => "player.library.genres",
+        LibrarySection.Playlists => "player.library.playlists",
+        _ => throw new ArgumentOutOfRangeException(nameof(section), section, null),
+    };
+
     #endregion
 }

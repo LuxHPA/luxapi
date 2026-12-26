@@ -244,6 +244,17 @@ public sealed partial class Formats
     }
 
     /// <summary>
+    /// The format beside the name of an album in a list, where there is room for one: an album of mixed formats has none
+    /// there, and its details tell them
+    /// </summary>
+    /// <param name="album">The album</param>
+    /// <returns>The format; null for none</returns>
+    public string? AlbumLabel(Album album) => this.ListedAlbumLabel(album.Codec, album.SampleRate, album.BitDepth, album.MixedFormats);
+
+    /// <inheritdoc cref="AlbumLabel(Album)"/>
+    public string? AlbumLabel(AlbumFormat album) => this.ListedAlbumLabel(album.Codec, album.SampleRate, album.BitDepth, album.MixedFormats);
+
+    /// <summary>
     /// The sample type and width of a PCM format
     /// </summary>
     /// <param name="format">The format</param>
@@ -374,6 +385,17 @@ public sealed partial class Formats
     #endregion
 
     #region Private methods
+
+    /// <summary>
+    /// The format of an album in a list
+    /// </summary>
+    /// <param name="codec">The codec of the tracks; null when unknown</param>
+    /// <param name="rateHz">The sample rate; null when unknown</param>
+    /// <param name="bits">The bits per sample; null when unknown</param>
+    /// <param name="mixed">The tracks have different formats</param>
+    /// <returns>The format; null for none</returns>
+    private string? ListedAlbumLabel(string? codec, int? rateHz, int? bits, bool mixed) =>
+        !mixed && this.AlbumLabel(codec, rateHz, bits, false, false) is { Length: > 0 } format ? format : null;
 
     /// <summary>
     /// A number in the culture in use with at most <paramref name="digits"/> decimals, grouped when its rounded integer

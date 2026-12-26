@@ -13,6 +13,15 @@ namespace LuxHPA.Api.Client;
 /// </summary>
 public abstract class MusicClient : ApiClient
 {
+    #region Constants
+
+    /// <summary>
+    /// The saved playlists read at a time, as many as LuxDSP gives at once
+    /// </summary>
+    private const int PLAYLISTS_SIZE = 200;
+
+    #endregion
+
     #region Constructor
 
     /// <summary>
@@ -139,6 +148,70 @@ public abstract class MusicClient : ApiClient
     public Task<T> AlbumListAsync<T>(string albumRef, string list, int offset, int count, JsonTypeInfo<T> type, CancellationToken cancellationToken)
     {
         return this.GetAsync(FormattableString.Invariant($"api/library/albums/{Uri.EscapeDataString(albumRef)}/{list}?offset={offset}&count={count}"), type, cancellationToken);
+    }
+
+    /// <summary>
+    /// Plays items on a player of the music server, one request after the other, so that the queue has them in the order
+    /// given: those to play next go from the last to the first, as each takes the place after the current track, and those
+    /// after one played now go to the end of the queue. A request that fails stops the others
+    /// </summary>
+    /// <param name="playerId">The player of the music server</param>
+    /// <param name="itemRefs">The items; one alone for a radio and for a shuffle</param>
+    /// <param name="action">The action</param>
+    /// <param name="cancellationToken">Stops the requests</param>
+    /// <returns>A task that completes once the music server took them all</returns>
+    public async Task PlayAsync(string playerId, IReadOnlyList<string> itemRefs, ItemAction action, CancellationToken cancellationToken)
+    {
+        foreach (string itemRef in action == ItemAction.PlayNext ? itemRefs.Reverse() : itemRefs)
+        {
+            await this.PlayAsync(playerId, new ItemPlay(itemRef, action), cancellationToken);
+            if (action == ItemAction.PlayNow)
+                action = ItemAction.AddToQueue;
+        }
+    }
+
+    /// <summary>
+    /// The saved playlists the music server edits, read a page at a time: tracks are added to these
+    /// </summary>
+    /// <param name="cancellationToken">Stops the requests</param>
+    /// <returns>The playlists</returns>
+    public IAsyncEnumerable<Playlist> EditablePlaylistsAsync(CancellationToken cancellationToken) => PagedList.ReadAsync(
+        (offset, count) => this.LibraryAsync("playlists", null, offset, count, ApiJsonContext.Tolerant.PagePlaylist, cancellationToken), PLAYLISTS_SIZE)
+        .Where(TakesTracks);
+
+    /// <summary>
+    /// Whether tracks can be added to a playlist
+    /// </summary>
+    /// <param name="playlist">The playlist</param>
+    /// <returns>True for a saved one the music server edits</returns>
+    public static bool TakesTracks(Playlist playlist) => playlist.Editable && !playlist.FromService;
+
+    /// <summary>
+    /// Adds the tracks of items at the end of a saved playlist, one request after the other in the order given. A request
+    /// that fails stops the others
+    /// </summary>
+    /// <param name="playlistRef">The playlist</param>
+    /// <param name="itemRefs">The items</param>
+    /// <param name="cancellationToken">Stops the requests</param>
+    /// <returns>A task that completes once the music server added them all</returns>
+    public async Task AddToPlaylistAsync(string playlistRef, IReadOnlyList<string> itemRefs, CancellationToken cancellationToken)
+    {
+        foreach (string itemRef in itemRefs)
+            await this.EditPlaylistAsync(playlistRef, new PlaylistEdit.AddTracks(itemRef), cancellationToken);
+    }
+
+    /// <summary>
+    /// Removes tracks from a saved playlist, one request after the other from the last position to the first, so that none
+    /// moves those still to remove. A request that fails stops the others
+    /// </summary>
+    /// <param name="playlistRef">The playlist</param>
+    /// <param name="positions">The positions of the tracks, in any order</param>
+    /// <param name="cancellationToken">Stops the requests</param>
+    /// <returns>A task that completes once the music server removed them all</returns>
+    public async Task RemoveFromPlaylistAsync(string playlistRef, IEnumerable<int> positions, CancellationToken cancellationToken)
+    {
+        foreach (int position in positions.OrderDescending())
+            await this.EditPlaylistAsync(playlistRef, new PlaylistEdit.RemoveTrack(position), cancellationToken);
     }
 
     /// <summary>

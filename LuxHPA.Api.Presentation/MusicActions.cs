@@ -75,6 +75,63 @@ public static class MusicActions
     #region Public methods
 
     /// <summary>
+    /// Whether an action takes more than one item at a time
+    /// </summary>
+    /// <param name="action">The action</param>
+    /// <returns>True for those that put the items in the queue or in a playlist, one after the other</returns>
+    public static bool TakesMany(MusicAction action) => action is MusicAction.PlayNow or MusicAction.PlayNext or MusicAction.AddToQueue or MusicAction.AddToPlaylist;
+
+    /// <summary>
+    /// The key of the text of an action in a menu
+    /// </summary>
+    /// <param name="action">The action</param>
+    /// <returns>The key of the text</returns>
+    public static string TextKey(MusicAction action) => action switch
+    {
+        MusicAction.PlayNow => "player.actions.play_now",
+        MusicAction.PlayShuffled => "player.actions.play_shuffled",
+        MusicAction.PlayNext => "player.actions.play_next",
+        MusicAction.AddToQueue => "player.actions.add_to_queue",
+        MusicAction.StartRadio => "player.actions.start_radio",
+        MusicAction.AddToPlaylist => "player.addToPlaylist",
+        MusicAction.GoToAlbum => "music.goToAlbum",
+        MusicAction.GoToArtist => "music.goToArtist",
+        MusicAction.Info => "music.info",
+        MusicAction.Rename => "player.renamePlaylist",
+        MusicAction.Delete => "player.deletePlaylist",
+        _ => throw new ArgumentOutOfRangeException(nameof(action), action, null),
+    };
+
+    /// <summary>
+    /// How an action plays an item
+    /// </summary>
+    /// <param name="action">The action</param>
+    /// <returns>The way of playing; null for an action of the interface</returns>
+    public static ItemAction? Plays(MusicAction action) => action switch
+    {
+        MusicAction.PlayNow => ItemAction.PlayNow,
+        MusicAction.PlayShuffled => ItemAction.PlayShuffled,
+        MusicAction.PlayNext => ItemAction.PlayNext,
+        MusicAction.AddToQueue => ItemAction.AddToQueue,
+        MusicAction.StartRadio => ItemAction.StartRadio,
+        _ => null,
+    };
+
+    /// <summary>
+    /// The key of the text that confirms items the page does not show playing
+    /// </summary>
+    /// <param name="action">The way they were played</param>
+    /// <returns>The key of the text; null for what the page shows by itself</returns>
+    public static string? PlayedKey(ItemAction action) => action is ItemAction.PlayNext or ItemAction.AddToQueue ? "music.played." + action : null;
+
+    /// <summary>
+    /// The key of the text of items that could not be played
+    /// </summary>
+    /// <param name="action">The way they were to be played</param>
+    /// <returns>The key of the text</returns>
+    public static string PlayFailedKey(ItemAction action) => "music.playFailed." + action;
+
+    /// <summary>
     /// The actions of an artist
     /// </summary>
     /// <param name="artist">The artist</param>
