@@ -11,12 +11,17 @@
   </ItemGroup>
 
   <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+
+  <ItemGroup>
     <Using Include="Xunit" />
   </ItemGroup>
 
   <ItemGroup>
     <ProjectReference Include="..\LuxHPA.Api\LuxHPA.Api.csproj" />
     <ProjectReference Include="..\LuxHPA.Api.Client\LuxHPA.Api.Client.csproj" />
+    <ProjectReference Include="..\LuxHPA.Api.Live\LuxHPA.Api.Live.csproj" />
   </ItemGroup>
 
 </Project>

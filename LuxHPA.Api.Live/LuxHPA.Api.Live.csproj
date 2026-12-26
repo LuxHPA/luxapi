@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <RootNamespace>LuxHPA.Api.Live</RootNamespace>
+    <IsAotCompatible>true</IsAotCompatible>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.SignalR.Client" Version="10.0.16" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\LuxHPA.Api\LuxHPA.Api.csproj" />
+    <ProjectReference Include="..\LuxHPA.Api.Client\LuxHPA.Api.Client.csproj" />
+  </ItemGroup>
+
+</Project>
