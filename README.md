@@ -6,9 +6,9 @@ The types of the HTTP API and of the live hub of LuxDSP, the server of
 | Project | Content |
 |---|---|
 | `LuxHPA.Api` | The types, with one JSON context |
-| `LuxHPA.Api.Client` | The address of LuxDSP, the requests with their session and errors, the calls for the music and the retries of the live hub |
-| `LuxHPA.Api.Live` | The connection to the live hub, the player it follows and the position in its track |
-| `LuxHPA.Api.Presentation` | What the interfaces show the same way: the formats and the signal path, in English and Italian, the actions of the items, the sections, the letters and the discs of the library |
+| `LuxHPA.Api.Client` | The address of LuxDSP, the requests with their session and errors, the calls for the music, the lists read a page at a time and the retries of the live hub |
+| `LuxHPA.Api.Live` | The connection to the live hub, the player it follows, the position in its track and its envelope |
+| `LuxHPA.Api.Presentation` | What the interfaces show the same way: the formats, the signal path, the names of the sections, the causes and the failures, in English and Italian, the actions of the items, the sections, the letters and the discs of the library |
 
 To download, install and use Lux, see [luxhpa.github.io](https://luxhpa.github.io).
 

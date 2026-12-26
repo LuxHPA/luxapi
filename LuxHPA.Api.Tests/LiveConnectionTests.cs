@@ -174,6 +174,27 @@ public sealed class LiveConnectionTests : IAsyncLifetime
     }
 
     /// <summary>
+    /// The messages of the control plane give the state of its control alone while they are not read whole
+    /// </summary>
+    [Fact]
+    public async Task ReadsTheStateOfTheControlAlone()
+    {
+        Channel<string> read = Channel.CreateUnbounded<string>();
+        ControlSnapshot sent = new ControlSnapshot([], [], new RuntimeSettings(0, null, 0, new EngineSettings { MultiThreaded = false, Backend = new EngineBackend.Cpu() }), 0, ControlState.Unreachable);
+        this._connection.ControlStateSeen += (control, revision) => read.Writer.TryWrite($"{control} {revision}");
+        this._connection.Changed += (snapshot, revision) => read.Writer.TryWrite($"whole {snapshot.Control} {revision}");
+        this._connection.ReadWholeControl(false);
+        await this._connection.StartAsync(this._stop.Token);
+        IHubContext<TestHub> hub = this._app.Services.GetRequiredService<IHubContext<TestHub>>();
+
+        await hub.Clients.All.SendAsync("Changed", sent, 1ul);
+        Assert.Equal("Unreachable 1", await this.NextAsync(read.Reader));
+        this._connection.ReadWholeControl(true);
+        await hub.Clients.All.SendAsync("Changed", sent, 2ul);
+        Assert.Equal("whole Unreachable 2", await this.NextAsync(read.Reader));
+    }
+
+    /// <summary>
     /// A refused session stops the connection
     /// </summary>
     [Fact]
@@ -271,7 +292,7 @@ public sealed class LiveConnectionTests : IAsyncLifetime
     /// The connection of a client without a session
     /// </summary>
     /// <param name="address">The address of the server</param>
-    private sealed class Connection(Uri address) : LiveConnection(ApiJsonContext.Relaxed.Options, NullLogger.Instance)
+    private sealed class Connection(Uri address) : LiveConnection(LiveJsonContext.Messages, NullLogger.Instance)
     {
         /// <inheritdoc />
         protected override Uri? Address => address;

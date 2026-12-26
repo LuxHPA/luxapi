@@ -399,4 +399,124 @@
   <data name="signalPath.underruns" xml:space="preserve">
     <value>Underruns {0}</value>
   </data>
+  <data name="errors.unreachable" xml:space="preserve">
+    <value>LuxDSP does not answer</value>
+  </data>
+  <data name="errors.denied" xml:space="preserve">
+    <value>LuxDSP refused the access</value>
+  </data>
+  <data name="errors.notFound" xml:space="preserve">
+    <value>No longer on the server</value>
+  </data>
+  <data name="errors.notSupported" xml:space="preserve">
+    <value>Not supported by the server</value>
+  </data>
+  <data name="music.failed" xml:space="preserve">
+    <value>{0}: {1}</value>
+  </data>
+  <data name="common.retry" xml:space="preserve">
+    <value>Retry</value>
+  </data>
+  <data name="common.cancel" xml:space="preserve">
+    <value>Cancel</value>
+  </data>
+  <data name="common.save" xml:space="preserve">
+    <value>Save</value>
+  </data>
+  <data name="player.library.artists" xml:space="preserve">
+    <value>Artists</value>
+  </data>
+  <data name="player.library.albums" xml:space="preserve">
+    <value>Albums</value>
+  </data>
+  <data name="player.library.tracks" xml:space="preserve">
+    <value>Tracks</value>
+  </data>
+  <data name="player.library.genres" xml:space="preserve">
+    <value>Genres</value>
+  </data>
+  <data name="player.library.playlists" xml:space="preserve">
+    <value>Playlists</value>
+  </data>
+  <data name="player.roots.library" xml:space="preserve">
+    <value>Library</value>
+  </data>
+  <data name="player.roots.favorites" xml:space="preserve">
+    <value>Favorites</value>
+  </data>
+  <data name="player.roots.recently_added" xml:space="preserve">
+    <value>Recently added</value>
+  </data>
+  <data name="player.roots.recently_played" xml:space="preserve">
+    <value>Recently played</value>
+  </data>
+  <data name="player.roots.services" xml:space="preserve">
+    <value>Services</value>
+  </data>
+  <data name="player.roots.radio" xml:space="preserve">
+    <value>Radio</value>
+  </data>
+  <data name="tabs.home" xml:space="preserve">
+    <value>Home</value>
+  </data>
+  <data name="player.search" xml:space="preserve">
+    <value>Search</value>
+  </data>
+  <data name="player.queueTitle" xml:space="preserve">
+    <value>Queue</value>
+  </data>
+  <data name="player.listEmpty" xml:space="preserve">
+    <value>Nothing here</value>
+  </data>
+  <data name="player.browseFailed" xml:space="preserve">
+    <value>Browsing failed</value>
+  </data>
+  <data name="player.commandFailed" xml:space="preserve">
+    <value>Command not carried out</value>
+  </data>
+  <data name="player.volumeFailed" xml:space="preserve">
+    <value>Volume not changed</value>
+  </data>
+  <data name="player.mute" xml:space="preserve">
+    <value>Mute</value>
+  </data>
+  <data name="player.unmute" xml:space="preserve">
+    <value>Unmute</value>
+  </data>
+  <data name="player.volumeDown" xml:space="preserve">
+    <value>Volume down</value>
+  </data>
+  <data name="player.volumeUp" xml:space="preserve">
+    <value>Volume up</value>
+  </data>
+  <data name="server.connecting" xml:space="preserve">
+    <value>Connecting to LuxDSP…</value>
+  </data>
+  <data name="server.unreachable" xml:space="preserve">
+    <value>LuxDSP not reachable</value>
+  </data>
+  <data name="server.noControl" xml:space="preserve">
+    <value>No music server connected</value>
+  </data>
+  <data name="server.targetMissing" xml:space="preserve">
+    <value>{0} does not appear on {1}</value>
+  </data>
+  <data name="control.state.credentials_rejected" xml:space="preserve">
+    <value>The music server rejected the credentials</value>
+  </data>
+  <data name="control.state.unreachable" xml:space="preserve">
+    <value>Music server unreachable</value>
+  </data>
+  <data name="signIn.title" xml:space="preserve">
+    <value>Sign in to LuxDSP</value>
+  </data>
+  <data name="status.playing" xml:space="preserve">
+    <value>Playing</value>
+  </data>
+  <data name="settings.title" xml:space="preserve">
+    <value>Settings</value>
+  </data>
+  <data name="settings.support" xml:space="preserve">
+    <value>Support the developer</value>
+  </data>
 </root>

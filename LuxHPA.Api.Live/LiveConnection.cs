@@ -42,6 +42,11 @@ public abstract class LiveConnection
     private HubConnection? _connection;
 
     /// <summary>
+    /// The messages of the control plane are read whole; otherwise for the state of the control alone
+    /// </summary>
+    private bool _wholeControl = true;
+
+    /// <summary>
     /// The token of the last start, which <see cref="Wake"/> starts again with
     /// </summary>
     private CancellationToken _running;
@@ -53,7 +58,8 @@ public abstract class LiveConnection
     /// <summary>
     /// Creates the connection, still closed
     /// </summary>
-    /// <param name="json">The options of the JSON context of the API</param>
+    /// <param name="json">The options of the JSON context of the API; <see cref="LiveJsonContext.Messages"/> for a client of
+    /// <see cref="ControlStateSeen"/></param>
     /// <param name="logger">The log</param>
     protected LiveConnection(JsonSerializerOptions json, ILogger logger)
     {
@@ -125,6 +131,23 @@ public abstract class LiveConnection
     }
 
     /// <summary>
+    /// Reads the messages of the control plane whole, raising <see cref="Changed"/>, or for the state of the control
+    /// alone, raising <see cref="ControlStateSeen"/>
+    /// </summary>
+    /// <param name="whole">Whether the messages are read whole</param>
+    public void ReadWholeControl(bool whole)
+    {
+        if (whole == this._wholeControl)
+            return;
+        this._wholeControl = whole;
+        lock (this._gate)
+        {
+            if (this._connection is not null)
+                this.ListenToControl(this._connection);
+        }
+    }
+
+    /// <summary>
     /// The control plane with its revision
     /// </summary>
     /// <param name="cancellationToken">Stops the call</param>
@@ -166,26 +189,21 @@ public abstract class LiveConnection
     /// <returns>What sets the options of the connection</returns>
     protected abstract ValueTask<Action<HttpConnectionOptions>> AccessAsync();
 
-    /// <summary>
-    /// Has <paramref name="connection"/> read the messages of the control plane, whole; a client can read less of them
-    /// </summary>
-    /// <param name="connection">The connection</param>
-    protected virtual void ListenToControl(HubConnection connection)
-    {
-        if (this.Changed is not null)
-            this.Listen<ControlSnapshot>(connection, "Changed", (snapshot, revision) => this.Changed?.Invoke(snapshot, revision));
-    }
+    #endregion
+
+    #region Private methods
 
     /// <summary>
-    /// Has the current connection read the messages of the control plane as <see cref="ListenToControl"/> says now
+    /// Has <paramref name="connection"/> read the messages of the control plane as <see cref="ReadWholeControl"/> says,
+    /// and for the state of the control alone when nobody takes them whole
     /// </summary>
-    protected void ListenToControlAgain()
+    /// <param name="connection">The connection</param>
+    private void ListenToControl(HubConnection connection)
     {
-        lock (this._gate)
-        {
-            if (this._connection is not null)
-                this.ListenToControl(this._connection);
-        }
+        if (this._wholeControl && this.Changed is not null)
+            this.Listen<ControlSnapshot>(connection, "Changed", (snapshot, revision) => this.Changed?.Invoke(snapshot, revision));
+        else if (this.ControlStateSeen is not null)
+            this.Listen<ControlHeader>(connection, "Changed", (header, revision) => this.ControlStateSeen?.Invoke(header.Control, revision));
     }
 
     /// <summary>
@@ -195,7 +213,7 @@ public abstract class LiveConnection
     /// <param name="connection">The connection</param>
     /// <param name="message">The name of the message</param>
     /// <param name="take">Takes the message with its revision</param>
-    protected void Listen<T>(HubConnection connection, string message, Action<T, ulong> take)
+    private void Listen<T>(HubConnection connection, string message, Action<T, ulong> take)
     {
         connection.Remove(message);
         connection.On<T, ulong>(message, (value, revision) =>
@@ -204,10 +222,6 @@ public abstract class LiveConnection
                 take(value, revision);
         });
     }
-
-    #endregion
-
-    #region Private methods
 
     /// <summary>
     /// Creates a connection whose events count while it is the current one: a close that is not a refusal starts a new
@@ -341,6 +355,12 @@ public abstract class LiveConnection
     /// The control plane changed, with its revision
     /// </summary>
     public event Action<ControlSnapshot, ulong>? Changed;
+
+    /// <summary>
+    /// The control plane changed, with the state of its control and its revision, while the messages are read for that
+    /// state alone
+    /// </summary>
+    public event Action<ControlState, ulong>? ControlStateSeen;
 
     /// <summary>
     /// The players of the music server changed, with the revision of the players
