@@ -26,18 +26,18 @@ public sealed record AlbumFact(string Label, string Value, bool Technical = fals
     public static List<AlbumFact> Of(AlbumInfo info, Formats formats, IStringLocalizer texts)
     {
         List<AlbumFact> rows = new List<AlbumFact>();
-        string format = formats.AlbumLabel(info.Codec, info.SampleRate, info.BitDepth, info.MixedFormats);
+        AlbumHeading heading = AlbumHeading.Of(info, formats);
 
-        if (info.Year is int year)
-            rows.Add(new AlbumFact(texts["music.info.year"], year.ToString(CultureInfo.CurrentCulture)));
-        if (info.Duration is double duration)
-            rows.Add(new AlbumFact(texts["music.info.duration"], Formats.TrackTimeLabel(duration), true));
+        if (heading.Year is not null)
+            rows.Add(new AlbumFact(texts["music.info.year"], heading.Year));
+        if (heading.Duration is not null)
+            rows.Add(new AlbumFact(texts["music.info.duration"], heading.Duration, true));
         if (info.Tracks is int tracks)
             rows.Add(new AlbumFact(texts["music.info.tracks"], formats.NumberLabel(tracks)));
         if (info.Discs is int discs && discs > 1)
             rows.Add(new AlbumFact(texts["music.info.discs"], formats.NumberLabel(discs)));
-        if (!string.IsNullOrEmpty(format))
-            rows.Add(new AlbumFact(texts["music.info.format"], format, true));
+        if (heading.Format is not null)
+            rows.Add(new AlbumFact(texts["music.info.format"], heading.Format, true));
         if (info.Added is DateTimeOffset added)
             rows.Add(new AlbumFact(texts["music.info.added"], added.ToLocalTime().ToString("d", CultureInfo.CurrentCulture)));
         if (!string.IsNullOrEmpty(info.Path))

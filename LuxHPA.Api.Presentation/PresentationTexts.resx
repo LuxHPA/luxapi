@@ -555,6 +555,9 @@
   <data name="music.info.year" xml:space="preserve">
     <value>Year</value>
   </data>
+  <data name="music.moreFrom" xml:space="preserve">
+    <value>More from {0}</value>
+  </data>
   <data name="music.played.AddToQueue" xml:space="preserve">
     <value>Added to the queue</value>
   </data>
@@ -575,6 +578,9 @@
   </data>
   <data name="music.playFailed.StartRadio" xml:space="preserve">
     <value>Could not start the radio</value>
+  </data>
+  <data name="music.similarAlbums" xml:space="preserve">
+    <value>Similar albums</value>
   </data>
   <data name="music.sort" xml:space="preserve">
     <value>Sort</value>
@@ -624,6 +630,9 @@
   <data name="player.createPlaylist" xml:space="preserve">
     <value>Create</value>
   </data>
+  <data name="player.disc" xml:space="preserve">
+    <value>Disc {0}</value>
+  </data>
   <data name="player.deletePlaylist" xml:space="preserve">
     <value>Delete</value>
   </data>
@@ -644,6 +653,9 @@
   </data>
   <data name="player.playlistFailed" xml:space="preserve">
     <value>Playlist not changed</value>
+  </data>
+  <data name="player.remove" xml:space="preserve">
+    <value>Remove</value>
   </data>
   <data name="player.renamePlaylist" xml:space="preserve">
     <value>Rename</value>

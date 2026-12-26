@@ -34,6 +34,41 @@ public static class LibraryAlbums
     };
 
     /// <summary>
+    /// Reads the shelves under the tracks of an album of the library, at the same time: the other albums of its artist,
+    /// when the music server tells the artist, and the albums similar to it
+    /// </summary>
+    /// <param name="client">The API of LuxDSP</param>
+    /// <param name="album">The album</param>
+    /// <param name="cancellationToken">Cancels the reading</param>
+    /// <returns>The shelves with an album at least, in their order; none for an album of an online service</returns>
+    public static async Task<IReadOnlyList<AlbumShelf>> ShelvesAsync(this MusicClient client, Album album, CancellationToken cancellationToken)
+    {
+        string[] lists = album.FromService ? [] : album.ArtistRef is null ? [AlbumShelf.SIMILAR] : [AlbumShelf.ARTIST_ALBUMS, AlbumShelf.SIMILAR];
+        AlbumShelf[] shelves = await Task.WhenAll(lists.Select(list => client.ShelfAsync(album.Ref, list, 0, LibraryLayout.SHELF_SIZE, cancellationToken)));
+
+        return shelves.Where(shelf => shelf.Albums.Items.Count > 0).ToList();
+    }
+
+    /// <summary>
+    /// Reads albums of a shelf of an album
+    /// </summary>
+    /// <param name="client">The API of LuxDSP</param>
+    /// <param name="albumRef">The album under whose tracks the shelf is</param>
+    /// <param name="list"><see cref="AlbumShelf.ARTIST_ALBUMS"/> or <see cref="AlbumShelf.SIMILAR"/></param>
+    /// <param name="offset">The index of the first album</param>
+    /// <param name="count">The albums read at most</param>
+    /// <param name="cancellationToken">Cancels the reading</param>
+    /// <returns>The shelf with these albums</returns>
+    public static async Task<AlbumShelf> ShelfAsync(this MusicClient client, string albumRef, string list, int offset, int count, CancellationToken cancellationToken)
+    {
+        if (list == AlbumShelf.SIMILAR)
+            return new AlbumShelf(list, null, await client.AlbumListAsync(albumRef, list, offset, count, ApiJsonContext.Tolerant.PageAlbum, cancellationToken));
+
+        ArtistDetail artist = await client.AlbumListAsync(albumRef, list, offset, count, ApiJsonContext.Tolerant.ArtistDetail, cancellationToken);
+        return new AlbumShelf(list, artist.Artist.Name, artist.Albums);
+    }
+
+    /// <summary>
     /// Whether the format of an album is still to ask to the music server, which tells it apart from the lists
     /// </summary>
     /// <param name="album">The album, as a list gave it</param>
