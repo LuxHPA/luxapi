@@ -16,6 +16,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\LuxHPA.Api\LuxHPA.Api.csproj" />
+    <ProjectReference Include="..\LuxHPA.Api.Client\LuxHPA.Api.Client.csproj" />
   </ItemGroup>
 
 </Project>
