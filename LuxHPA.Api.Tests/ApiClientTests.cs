@@ -5,7 +5,6 @@ using LuxHPA.Api.Client;
 using LuxHPA.Api.Json;
 using System.Net;
 using System.Text;
-using System.Text.Json;
 
 namespace LuxHPA.Api.Tests;
 
@@ -54,19 +53,18 @@ public sealed class ApiClientTests
     }
 
     /// <summary>
-    /// The page of a proxy in place of the error body leaves the status alone, and in place of a model is no model
+    /// The page of a proxy leaves the status alone, in place of the error body and of a model
     /// </summary>
-    [Fact]
-    public async Task ReadsTheAnswersOfAProxy()
+    [Theory]
+    [InlineData(HttpStatusCode.BadGateway)]
+    [InlineData(HttpStatusCode.OK)]
+    public async Task ReadsTheAnswersOfAProxy(HttpStatusCode status)
     {
-        HttpStatusCode status = HttpStatusCode.BadGateway;
         Client client = new Client(_ => new HttpResponseMessage(status) { Content = new StringContent("<html>", Encoding.UTF8, "text/html") }, renews: false);
 
         ApiException error = await Assert.ThrowsAsync<ApiException>(() => client.GetAsync("api/setup", ApiJsonContext.Default.SetupState, CancellationToken.None));
-        status = HttpStatusCode.OK;
-        await Assert.ThrowsAsync<JsonException>(() => client.GetAsync("api/setup", ApiJsonContext.Default.SetupState, CancellationToken.None));
 
-        Assert.Equal(HttpStatusCode.BadGateway, error.Status);
+        Assert.Equal(status, error.Status);
         Assert.Null(error.Code);
     }
 

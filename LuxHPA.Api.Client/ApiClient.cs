@@ -11,8 +11,7 @@ namespace LuxHPA.Api.Client;
 /// <summary>
 /// The requests to the HTTP API of a LuxDSP and their session: the cookies are those of the <see cref="HttpClient"/>,
 /// and the requests that change state carry the CSRF token. A client says how it opens its session again. A failed
-/// request throws <see cref="ApiException"/>, <see cref="JsonException"/> for an answer that is not the expected model,
-/// or <see cref="HttpRequestException"/> when LuxDSP is out of reach
+/// request throws <see cref="ApiException"/>, or <see cref="HttpRequestException"/> when LuxDSP is out of reach
 /// </summary>
 public abstract class ApiClient
 {
@@ -80,7 +79,7 @@ public abstract class ApiClient
     public async Task SendAsync(HttpMethod method, string uri, HttpContent? content, CancellationToken cancellationToken)
     {
         using HttpResponseMessage response = await this.SendCoreAsync(method, uri, content, cancellationToken);
-        await this.EnsureSuccessAsync(response, cancellationToken);
+        await ApiException.EnsureSuccessAsync(response, this._json, cancellationToken);
     }
 
     /// <summary>
@@ -120,19 +119,9 @@ public abstract class ApiClient
     {
         using (response)
         {
-            await this.EnsureSuccessAsync(response, cancellationToken);
             return await ApiException.ReadAsync(response, type, cancellationToken);
         }
     }
-
-    /// <summary>
-    /// Fails for an answer with an error status
-    /// </summary>
-    /// <param name="response">The answer</param>
-    /// <param name="cancellationToken">Stops the reading of the error body</param>
-    /// <returns>A task that completes when the status is a success</returns>
-    protected virtual Task EnsureSuccessAsync(HttpResponseMessage response, CancellationToken cancellationToken) =>
-        ApiException.EnsureSuccessAsync(response, this._json, cancellationToken);
 
     /// <summary>
     /// LuxDSP refused the session of a request, which is sent again, once, on a session opened since

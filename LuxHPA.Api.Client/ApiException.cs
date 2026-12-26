@@ -9,7 +9,7 @@ using System.Text.Json.Serialization.Metadata;
 namespace LuxHPA.Api.Client;
 
 /// <summary>
-/// A request LuxDSP answered with an error status, or with nothing where a model is expected
+/// A request answered with an error status, or with a body that is not the expected model
 /// </summary>
 public sealed class ApiException : Exception
 {
@@ -42,13 +42,19 @@ public sealed class ApiException : Exception
     /// <param name="type">The JSON of the model; the error body is read with the same options</param>
     /// <param name="cancellationToken">Stops the reading</param>
     /// <returns>The model</returns>
-    /// <exception cref="ApiException">The answer has an error status, or is null</exception>
-    /// <exception cref="JsonException">The body is not the model</exception>
+    /// <exception cref="ApiException">The answer has an error status, or its body is not the model</exception>
     public static async Task<T> ReadAsync<T>(HttpResponseMessage response, JsonTypeInfo<T> type, CancellationToken cancellationToken)
     {
         await EnsureSuccessAsync(response, type.Options, cancellationToken);
-        return await response.Content.ReadFromJsonAsync(type, cancellationToken)
-            ?? throw new ApiException(response.StatusCode, $"LuxDSP answered null for {typeof(T).Name}");
+        try
+        {
+            return await response.Content.ReadFromJsonAsync(type, cancellationToken)
+                ?? throw new ApiException(response.StatusCode, $"LuxDSP answered null for {typeof(T).Name}");
+        }
+        catch (JsonException error)
+        {
+            throw new ApiException(response.StatusCode, $"the answer is not {typeof(T).Name}: {error.Message}");
+        }
     }
 
     /// <summary>
