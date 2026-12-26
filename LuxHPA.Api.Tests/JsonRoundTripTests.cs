@@ -7,9 +7,9 @@ using System.Text.Json;
 namespace LuxHPA.Api.Tests;
 
 /// <summary>
-/// Pins the JSON of the Opus formats, of the envelope of a track, of the authentication records and of the output
-/// configuration, written and read back through the base types
-/// that carry the discriminators
+/// Pins the JSON of the Opus formats, of the envelope of a track, of the control of the music server, of the
+/// authentication records and of the output configuration, written and read back through the base types that carry the
+/// discriminators
 /// </summary>
 public sealed class JsonRoundTripTests
 {
@@ -27,6 +27,21 @@ public sealed class JsonRoundTripTests
 
         Assert.Equal("{\"track\":3,\"step\":0.25,\"duration\":180.5,\"position\":12.75,\"left\":\"AQL/\",\"right\":\"AAH+\"}", json);
         Assert.Equal(waveform, JsonSerializer.Deserialize(json, ApiJsonContext.Relaxed.Waveform));
+    }
+
+    /// <summary>
+    /// The control of a LuxDSP that does not tell the services and the radio reads without them
+    /// </summary>
+    [Fact]
+    public void ControlInfoReadsWithoutServicesAndRadio()
+    {
+        ControlInfo info = new ControlInfo("LMS", ControlState.Connected, false, true, false, Services: true, Radio: true);
+        string json = JsonSerializer.Serialize(info, ApiJsonContext.Relaxed.ControlInfo);
+
+        Assert.EndsWith(",\"services\":true,\"radio\":true}", json);
+        Assert.Equal(info, JsonSerializer.Deserialize(json, ApiJsonContext.Relaxed.ControlInfo));
+        Assert.Equal(info with { Services = false, Radio = false },
+            JsonSerializer.Deserialize(json.Replace(",\"services\":true,\"radio\":true", string.Empty), ApiJsonContext.Relaxed.ControlInfo));
     }
 
     /// <summary>
