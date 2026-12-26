@@ -72,8 +72,15 @@ public class SignalPathDescriber
 
         bool clipping = live is not null
             && (live.Clips.Any(clip => clip.Samples > 0) || (live.Chain is not null && live.Chain.Running && live.Chain.Clipped > 0));
-        return new SignalPathView(clipping, playback?.Underruns ?? 0, this.Route(path.Steps), items);
+        return new SignalPathView(clipping, playback?.Underruns ?? 0, Route(path, (name, format) => string.Join(' ', [name, .. this.FormatParts(format, false)])), items);
     }
+
+    /// <summary>
+    /// The route of a path in the shortest notation, as «FLAC 24/96 → PCM 32/384», where only the route is shown
+    /// </summary>
+    /// <param name="path">The signal path</param>
+    /// <returns>The two formats; null without a source or a transport</returns>
+    public SignalRoute? ShortRoute(SignalPathPresence path) => Route(path, this._formats.SourceLabel);
 
     #endregion
 
@@ -295,17 +302,17 @@ public class SignalPathDescriber
     /// <summary>
     /// The format at the source and at the player
     /// </summary>
-    /// <param name="steps">The steps of the path</param>
+    /// <param name="path">The signal path</param>
+    /// <param name="label">Writes a format after the name of its container or of its signal</param>
     /// <returns>The two formats; null without a source or a transport</returns>
-    private SignalRoute? Route(IReadOnlyList<SignalStep> steps)
+    private static SignalRoute? Route(SignalPathPresence path, Func<string, StepFormat, string> label)
     {
-        SignalStep? source = steps.FirstOrDefault(step => step.Kind == StepKind.Source);
-        SignalStep? transport = steps.FirstOrDefault(step => step.Kind == StepKind.Transport);
+        SignalStep? source = path.Steps.FirstOrDefault(step => step.Kind == StepKind.Source);
+        SignalStep? transport = path.Steps.FirstOrDefault(step => step.Kind == StepKind.Transport);
         if (source is null || transport is null)
             return null;
 
-        return new SignalRoute(string.Join(' ', [Text(source.Params["container"], string.Empty).ToUpperInvariant(), .. this.FormatParts(source.Output, false)]),
-            string.Join(' ', [Carried(transport.Output), .. this.FormatParts(transport.Output, false)]));
+        return new SignalRoute(label(Text(source.Params["container"], string.Empty).ToUpperInvariant(), source.Output), label(Carried(transport.Output), transport.Output));
     }
 
     /// <summary>

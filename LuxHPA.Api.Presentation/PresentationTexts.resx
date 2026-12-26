@@ -465,6 +465,45 @@
   <data name="player.queueTitle" xml:space="preserve">
     <value>Queue</value>
   </data>
+  <data name="player.clear" xml:space="preserve">
+    <value>Clear</value>
+  </data>
+  <data name="player.clearQueueText.one" xml:space="preserve">
+    <value>The other track leaves the queue of {1}; the one playing stays.</value>
+  </data>
+  <data name="player.clearQueueText.other" xml:space="preserve">
+    <value>The other {0} tracks leave the queue of {1}; the one playing stays.</value>
+  </data>
+  <data name="player.clearQueueTitle" xml:space="preserve">
+    <value>Clear the queue?</value>
+  </data>
+  <data name="player.hoursMinutes" xml:space="preserve">
+    <value>{0} h {1} min</value>
+  </data>
+  <data name="player.minutes" xml:space="preserve">
+    <value>{0} min</value>
+  </data>
+  <data name="player.queueEmpty" xml:space="preserve">
+    <value>The queue is empty</value>
+  </data>
+  <data name="player.queueSaved" xml:space="preserve">
+    <value>Queue saved as «{0}»</value>
+  </data>
+  <data name="player.queueSummary" xml:space="preserve">
+    <value>{0} · {1} left</value>
+  </data>
+  <data name="player.radio" xml:space="preserve">
+    <value>Auto radio</value>
+  </data>
+  <data name="player.saveQueue" xml:space="preserve">
+    <value>Save as a playlist</value>
+  </data>
+  <data name="player.saveQueueTitle" xml:space="preserve">
+    <value>Save the queue as a playlist</value>
+  </data>
+  <data name="player.favorite" xml:space="preserve">
+    <value>Favorite</value>
+  </data>
   <data name="player.listEmpty" xml:space="preserve">
     <value>Nothing here</value>
   </data>
@@ -512,6 +551,12 @@
   </data>
   <data name="status.playing" xml:space="preserve">
     <value>Playing</value>
+  </data>
+  <data name="status.paused" xml:space="preserve">
+    <value>Paused</value>
+  </data>
+  <data name="status.idle" xml:space="preserve">
+    <value>Idle</value>
   </data>
   <data name="settings.title" xml:space="preserve">
     <value>Settings</value>

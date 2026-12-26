@@ -465,6 +465,45 @@
   <data name="player.queueTitle" xml:space="preserve">
     <value>Coda</value>
   </data>
+  <data name="player.clear" xml:space="preserve">
+    <value>Svuota</value>
+  </data>
+  <data name="player.clearQueueText.one" xml:space="preserve">
+    <value>L'altro brano esce dalla coda di {1}; quello in riproduzione resta.</value>
+  </data>
+  <data name="player.clearQueueText.other" xml:space="preserve">
+    <value>Gli altri {0} brani escono dalla coda di {1}; quello in riproduzione resta.</value>
+  </data>
+  <data name="player.clearQueueTitle" xml:space="preserve">
+    <value>Svuotare la coda?</value>
+  </data>
+  <data name="player.hoursMinutes" xml:space="preserve">
+    <value>{0} h {1} min</value>
+  </data>
+  <data name="player.minutes" xml:space="preserve">
+    <value>{0} min</value>
+  </data>
+  <data name="player.queueEmpty" xml:space="preserve">
+    <value>La coda è vuota</value>
+  </data>
+  <data name="player.queueSaved" xml:space="preserve">
+    <value>Coda salvata come «{0}»</value>
+  </data>
+  <data name="player.queueSummary" xml:space="preserve">
+    <value>{0} · {1} rimanenti</value>
+  </data>
+  <data name="player.radio" xml:space="preserve">
+    <value>Radio automatica</value>
+  </data>
+  <data name="player.saveQueue" xml:space="preserve">
+    <value>Salva come playlist</value>
+  </data>
+  <data name="player.saveQueueTitle" xml:space="preserve">
+    <value>Salva la coda come playlist</value>
+  </data>
+  <data name="player.favorite" xml:space="preserve">
+    <value>Preferito</value>
+  </data>
   <data name="player.listEmpty" xml:space="preserve">
     <value>Nessun elemento</value>
   </data>
@@ -512,6 +551,12 @@
   </data>
   <data name="status.playing" xml:space="preserve">
     <value>In riproduzione</value>
+  </data>
+  <data name="status.paused" xml:space="preserve">
+    <value>In pausa</value>
+  </data>
+  <data name="status.idle" xml:space="preserve">
+    <value>Inattivo</value>
   </data>
   <data name="settings.title" xml:space="preserve">
     <value>Impostazioni</value>

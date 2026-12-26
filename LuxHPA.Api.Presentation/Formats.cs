@@ -224,7 +224,20 @@ public sealed partial class Formats
     }
 
     /// <summary>
-    /// The format of an album as <see cref="SourceLabel"/> writes it, as «FLAC 24/96» or «DSF · DSD64», DSD by its
+    /// The format of a step of the signal path in the shortest notation, as «PCM 32/384», or its name alone for Opus
+    /// </summary>
+    /// <param name="container">The container or the kind of the signal; empty for the format alone</param>
+    /// <param name="format">The format</param>
+    /// <returns>The label</returns>
+    public string SourceLabel(string container, StepFormat format) => format switch
+    {
+        StepFormat.Dsd dsd => this.SourceLabel(container, dsd.BitRateHz, 0, true),
+        StepFormat.Pcm pcm => this.SourceLabel(container, pcm.SampleRateHz, pcm.Bits, false),
+        _ => container,
+    };
+
+    /// <summary>
+    /// The format of an album as <see cref="SourceLabel(string, uint, int, bool)"/> writes it, as «FLAC 24/96» or «DSF · DSD64», DSD by its
     /// rate, or without the codec, as «24/96» or «DSD64», where the room is short; mixed formats for an album whose
     /// tracks differ
     /// </summary>
@@ -351,6 +364,18 @@ public sealed partial class Formats
     /// <param name="count">The tracks</param>
     /// <returns>The label</returns>
     public string TracksLabel(int count) => this._localizer[count == 1 ? "formats.tracks.one" : "formats.tracks.other", count];
+
+    /// <summary>
+    /// What a player of the music server does, in words
+    /// </summary>
+    /// <param name="state">The state of the player; null for a player the music server does not list</param>
+    /// <returns>The label</returns>
+    public string PlayStateLabel(PlayState? state) => this._localizer[state switch
+    {
+        PlayState.Playing or PlayState.Loading => "status.playing",
+        PlayState.Paused => "status.paused",
+        _ => "status.idle",
+    }];
 
     /// <summary>
     /// A count in the short compact notation of the language in use, at three significant digits: <c>1.23K</c>,

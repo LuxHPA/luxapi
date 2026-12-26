@@ -215,18 +215,26 @@ public static class MusicActions
     /// </summary>
     /// <param name="track">The track</param>
     /// <returns>The actions</returns>
-    public static List<MusicAction> Of(NowPlaying track)
-    {
-        List<MusicAction> actions = [MusicAction.GoToAlbum, MusicAction.GoToArtist];
+    public static List<MusicAction> Of(NowPlaying track) => InQueue(track.StartsRadio && track.Ref is not null);
 
-        if (track.StartsRadio && track.Ref is not null)
-            actions.Add(MusicAction.StartRadio);
-        return actions;
-    }
+    /// <summary>
+    /// The actions of an item of the queue of a player, besides those of the queue
+    /// </summary>
+    /// <param name="item">The item</param>
+    /// <returns>The actions</returns>
+    public static List<MusicAction> Of(QueueItem item) => InQueue(item.StartsRadio && item.Ref is not null);
 
     #endregion
 
     #region Private methods
+
+    /// <summary>
+    /// The actions of a track that is in a queue already
+    /// </summary>
+    /// <param name="startsRadio">The track starts a radio</param>
+    /// <returns>The actions</returns>
+    private static List<MusicAction> InQueue(bool startsRadio) =>
+        startsRadio ? [MusicAction.GoToAlbum, MusicAction.GoToArtist, MusicAction.StartRadio] : [MusicAction.GoToAlbum, MusicAction.GoToArtist];
 
     /// <summary>
     /// The actions that play an item, then the one that adds it to a playlist
