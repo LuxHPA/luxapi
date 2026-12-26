@@ -136,5 +136,18 @@ public sealed partial class ApiJsonContext : JsonSerializerContext
     public static ApiJsonContext Relaxed =>
         field ??= new ApiJsonContext(new JsonSerializerOptions(Default.Options) { Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping });
 
+    /// <summary>
+    /// The context of a client, which stays able to read a LuxDSP of another version: a member it does not know is
+    /// skipped, and one that is missing or null takes the default of its type
+    /// </summary>
+    public static ApiJsonContext Tolerant =>
+        field ??= new ApiJsonContext(new JsonSerializerOptions(Default.Options)
+        {
+            UnmappedMemberHandling = JsonUnmappedMemberHandling.Skip,
+            RespectNullableAnnotations = false,
+            RespectRequiredConstructorParameters = false,
+            AllowDuplicateProperties = true,
+        });
+
     #endregion
 }

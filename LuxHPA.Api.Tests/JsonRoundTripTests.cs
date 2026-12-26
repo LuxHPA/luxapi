@@ -190,5 +190,33 @@ public sealed class JsonRoundTripTests
         Assert.Equal(json, JsonSerializer.Serialize(read, ApiJsonContext.Default.OutputConfigView));
     }
 
+    /// <summary>
+    /// A client reads a newer LuxDSP, whose members it does not know, and an older one, without some of those it knows;
+    /// the server rejects both
+    /// </summary>
+    /// <param name="json">The state of the setup</param>
+    [Theory]
+    [InlineData("{\"login_required\":true,\"wizard_required\":false,\"newer\":{\"kind\":1}}")]
+    [InlineData("{\"login_required\":true}")]
+    public void AClientReadsOtherVersions(string json)
+    {
+        Assert.Equal(new SetupState(true, false), JsonSerializer.Deserialize(json, ApiJsonContext.Tolerant.SetupState));
+        Assert.Throws<JsonException>(() => JsonSerializer.Deserialize(json, ApiJsonContext.Relaxed.SetupState));
+    }
+
+    /// <summary>
+    /// The generated JSON holds the arguments of the live hub: a trimmed client has no reflection for them
+    /// </summary>
+    /// <param name="type">The type of an argument</param>
+    [Theory]
+    [InlineData(typeof(string))]
+    [InlineData(typeof(ulong))]
+    [InlineData(typeof(List<PlayerEntry>))]
+    [InlineData(typeof(ControlSnapshot))]
+    public void TheHubArgumentsAreGenerated(Type type)
+    {
+        Assert.NotNull(((System.Text.Json.Serialization.Metadata.IJsonTypeInfoResolver)ApiJsonContext.Tolerant).GetTypeInfo(type, ApiJsonContext.Tolerant.Options));
+    }
+
     #endregion
 }

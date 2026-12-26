@@ -103,15 +103,5 @@ public sealed class ApiClientTests
         }
     }
 
-    /// <summary>
-    /// The answers of a test
-    /// </summary>
-    /// <param name="answer">The answer to each request</param>
-    private sealed class Answers(Func<HttpRequestMessage, HttpResponseMessage> answer) : HttpMessageHandler
-    {
-        /// <inheritdoc />
-        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken) => Task.FromResult(answer(request));
-    }
-
     #endregion
 }

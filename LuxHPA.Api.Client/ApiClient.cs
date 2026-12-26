@@ -131,6 +131,13 @@ public abstract class ApiClient
     /// <returns>Whether another session is open; the refusal reaches the caller of the request otherwise</returns>
     protected virtual Task<bool> RenewAsync(AuthSession? refused, CancellationToken cancellationToken) => Task.FromResult(false);
 
+    /// <summary>
+    /// The metadata of a model in the JSON of the client
+    /// </summary>
+    /// <typeparam name="T">The model</typeparam>
+    /// <returns>Its metadata</returns>
+    protected JsonTypeInfo<T> Info<T>() => (JsonTypeInfo<T>)this._json.GetTypeInfo(typeof(T));
+
     #endregion
 
     #region Private methods
@@ -160,13 +167,6 @@ public abstract class ApiClient
             response.Dispose();
         }
     }
-
-    /// <summary>
-    /// The metadata of a model in the JSON of the client
-    /// </summary>
-    /// <typeparam name="T">The model</typeparam>
-    /// <returns>Its metadata</returns>
-    private JsonTypeInfo<T> Info<T>() => (JsonTypeInfo<T>)this._json.GetTypeInfo(typeof(T));
 
     #endregion
 
