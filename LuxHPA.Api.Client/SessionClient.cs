@@ -25,6 +25,11 @@ public abstract class SessionClient : MusicClient
     /// </summary>
     private readonly SemaphoreSlim _opening = new SemaphoreSlim(1, 1);
 
+    /// <summary>
+    /// The client of the address the opening under way is for
+    /// </summary>
+    private HttpClient _asked;
+
     #endregion
 
     #region Constructor
@@ -39,6 +44,7 @@ public abstract class SessionClient : MusicClient
         : base(http, json)
     {
         this._logger = logger;
+        this._asked = http;
     }
 
     #endregion
@@ -80,8 +86,16 @@ public abstract class SessionClient : MusicClient
     protected override async Task<bool> RenewAsync(AuthSession? refused, CancellationToken cancellationToken) =>
         await this.ReplaceSessionAsync(refused, cancellationToken) == SessionOutcome.Open;
 
+    /// <inheritdoc/>
+    /// <exception cref="TaskCanceledException">The client took another address after the opening was asked</exception>
+    protected override HttpClient OpeningHttp() => ReferenceEquals(this.Http, this._asked)
+        ? this._asked
+        : throw new TaskCanceledException("the address of LuxDSP changed during the opening of the session");
+
     /// <summary>
-    /// Runs an opening of the session while no other one runs
+    /// Runs an opening of the session while no other one runs. The opening is for the address the client has when it is
+    /// asked: once the client takes another one, <see cref="ApiClient.RequestSessionAsync"/> sends nothing and ends as
+    /// cancelled
     /// </summary>
     /// <typeparam name="T">How the opening went</typeparam>
     /// <param name="open">The opening</param>
@@ -89,9 +103,12 @@ public abstract class SessionClient : MusicClient
     /// <returns>How it went</returns>
     protected async Task<T> OpenAloneAsync<T>(Func<Task<T>> open, CancellationToken cancellationToken)
     {
+        HttpClient asked = this.Http;
+
         await this._opening.WaitAsync(cancellationToken);
         try
         {
+            this._asked = asked;
             return await open();
         }
         finally
@@ -127,11 +144,13 @@ public abstract class SessionClient : MusicClient
     /// <returns>How it went</returns>
     private async Task<SessionOutcome> OpenCoreAsync(CancellationToken cancellationToken)
     {
-        if (this.Http.BaseAddress is not Uri address)
+        // What this opening sends is chosen from here on, for the address of now
+        this._asked = this.Http;
+        if (this._asked.BaseAddress is not Uri address)
             return SessionOutcome.Unreachable;
         try
         {
-            SetupState setup = await this.ReadAsync(await this.Http.GetAsync("api/setup", cancellationToken), this.Info<SetupState>(), cancellationToken);
+            SetupState setup = await this.ReadAsync(await this._asked.GetAsync("api/setup", cancellationToken), this.Info<SetupState>(), cancellationToken);
             AuthSession? opened = await this.KnownSessionAsync(cancellationToken);
             // Through the proxy a login without a password counts among the wrong ones, which close the remote access
             if (opened is null)

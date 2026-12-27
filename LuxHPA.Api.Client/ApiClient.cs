@@ -104,7 +104,37 @@ public abstract class ApiClient
     /// <returns>The session, which the client uses once it is in <see cref="Session"/></returns>
     protected async Task<AuthSession> RequestSessionAsync<T>(string uri, T request, CancellationToken cancellationToken)
     {
-        return await this.ReadAsync(await this.Http.PostAsync(uri, this.Json(request), cancellationToken), this.Info<AuthSession>(), cancellationToken);
+        AuthSession opened = await this.ReadAsync(await this.OpeningHttp().PostAsync(uri, this.Json(request), cancellationToken), this.Info<AuthSession>(), cancellationToken);
+
+        // The address can change while LuxDSP answers: the session of the one before is left out
+        this.OpeningHttp();
+        return opened;
+    }
+
+    /// <summary>
+    /// The client that carries the request of a session, whose password or refresh token is for its address alone
+    /// </summary>
+    /// <returns>The client</returns>
+    protected virtual HttpClient OpeningHttp() => this.Http;
+
+    /// <summary>
+    /// Sends a request, and again, once, when <see cref="RenewAsync"/> opened another session in place of the one LuxDSP
+    /// refused
+    /// </summary>
+    /// <param name="request">Makes the request, at each attempt</param>
+    /// <param name="completion">When the answer is there: with its body read, or with its headers alone</param>
+    /// <param name="cancellationToken">Stops the request</param>
+    /// <returns>The answer, which the caller disposes</returns>
+    protected async Task<HttpResponseMessage> SendRenewingAsync(Func<HttpRequestMessage> request, HttpCompletionOption completion, CancellationToken cancellationToken)
+    {
+        for (int attempt = 0; ; attempt++)
+        {
+            AuthSession? session = this.Session;
+            HttpResponseMessage response = await this.Http.SendAsync(request(), completion, cancellationToken);
+            if (response.StatusCode != HttpStatusCode.Unauthorized || attempt > 0 || !await this.RenewAsync(session, cancellationToken))
+                return response;
+            response.Dispose();
+        }
     }
 
     /// <summary>
@@ -143,29 +173,24 @@ public abstract class ApiClient
     #region Private methods
 
     /// <summary>
-    /// Sends a request, with the CSRF token when it changes state, and again when <see cref="RenewAsync"/> opened
-    /// another session in place of the one LuxDSP refused
+    /// Sends a request, with the CSRF token when it changes state
     /// </summary>
     /// <param name="method">The method</param>
     /// <param name="uri">The address, relative to the one of LuxDSP</param>
     /// <param name="content">The body, or <see langword="null"/></param>
     /// <param name="cancellationToken">Stops the request</param>
     /// <returns>The answer, which the caller disposes</returns>
-    private async Task<HttpResponseMessage> SendCoreAsync(HttpMethod method, string uri, HttpContent? content, CancellationToken cancellationToken)
+    private Task<HttpResponseMessage> SendCoreAsync(HttpMethod method, string uri, HttpContent? content, CancellationToken cancellationToken)
     {
-        for (int attempt = 0; ; attempt++)
+        return this.SendRenewingAsync(() =>
         {
             // The request stays undisposed: disposing it disposes the content, which the second attempt sends again
             HttpRequestMessage request = new HttpRequestMessage(method, uri) { Content = content };
-            AuthSession? session = this.Session;
             string? csrfToken = this.CsrfToken;
             if (method != HttpMethod.Get && csrfToken is not null)
                 request.Headers.Add("X-CSRF-Token", csrfToken);
-            HttpResponseMessage response = await this.Http.SendAsync(request, cancellationToken);
-            if (response.StatusCode != HttpStatusCode.Unauthorized || attempt > 0 || !await this.RenewAsync(session, cancellationToken))
-                return response;
-            response.Dispose();
-        }
+            return request;
+        }, HttpCompletionOption.ResponseContentRead, cancellationToken);
     }
 
     #endregion

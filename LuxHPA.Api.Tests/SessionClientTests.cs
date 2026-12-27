@@ -103,6 +103,48 @@ public sealed class SessionClientTests
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() => absent.OpenSessionAsync(new CancellationToken(true)));
     }
 
+    /// <summary>
+    /// A password goes only to the address the user gave it for: with another one taken while the opening waits, nothing
+    /// is sent and the opening ends as cancelled
+    /// </summary>
+    [Fact]
+    public async Task SendsNoPasswordToAnotherAddress()
+    {
+        Client client = new Client(this.Answer);
+        TaskCompletionSource before = new TaskCompletionSource();
+        client.Opening = before.Task;
+        Task<SessionOutcome> opening = client.OpenSessionAsync(CancellationToken.None);
+        Task<AuthSession> login = client.LoginAsync("secret");
+
+        client.TakeAnotherAddress(this.Answer);
+        before.SetResult();
+
+        await Assert.ThrowsAsync<TaskCanceledException>(() => login);
+        Assert.Equal(SessionOutcome.Unreachable, await opening);
+        Assert.Equal(["/api/setup"], this._requests);
+        Assert.Null(client.Token);
+
+        await client.LoginAsync("secret");
+        Assert.Equal(["/api/setup", "/api/auth/login"], this._requests);
+    }
+
+    /// <summary>
+    /// The session of an address left while LuxDSP answered is not the one of the new address
+    /// </summary>
+    [Fact]
+    public async Task LeavesTheSessionOfTheAddressBefore()
+    {
+        Client client = null!;
+        client = new Client(request =>
+        {
+            client.TakeAnotherAddress(this.Answer);
+            return this.Answer(request);
+        });
+
+        await Assert.ThrowsAsync<TaskCanceledException>(() => client.LoginAsync("secret"));
+        Assert.Null(client.Token);
+    }
+
     #endregion
 
     #region Private methods
@@ -169,6 +211,21 @@ public sealed class SessionClientTests
         /// The token of the open session
         /// </summary>
         public string? Token => this.CsrfToken;
+
+        /// <summary>
+        /// Signs in with a password
+        /// </summary>
+        /// <param name="password">The password</param>
+        /// <returns>The session</returns>
+        public Task<AuthSession> LoginAsync(string password) => this.OpenAloneAsync(
+            async () => this.Session = await this.RequestSessionAsync("api/auth/login", new LoginRequest(password), CancellationToken.None), CancellationToken.None);
+
+        /// <summary>
+        /// Takes the address of another LuxDSP
+        /// </summary>
+        /// <param name="answers">Its answer to each request</param>
+        public void TakeAnotherAddress(Func<HttpRequestMessage, HttpResponseMessage> answers) =>
+            this.Http = new HttpClient(new Answers(answers)) { BaseAddress = new Uri("http://other/") };
 
         /// <inheritdoc />
         protected override async Task<AuthSession?> KnownSessionAsync(CancellationToken cancellationToken)
