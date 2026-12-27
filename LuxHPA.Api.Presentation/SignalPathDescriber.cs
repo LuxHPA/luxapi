@@ -93,53 +93,21 @@ public class SignalPathDescriber
     /// <returns>True for every step</returns>
     protected virtual bool Shows(SignalStep step) => true;
 
+    #endregion
+
+    #region Private methods
+
     /// <summary>
     /// The name of the engine that runs the chain
     /// </summary>
     /// <param name="engine">The engine</param>
     /// <returns>The name, as <c>Vulkan · precise</c></returns>
-    protected virtual string EngineName(EngineBackend engine) => engine switch
+    private string EngineName(EngineBackend engine) => engine switch
     {
         EngineBackend.CpuReference => this._localizer["settings.cpu_reference"],
         EngineBackend.Vulkan vulkan => $"{this._localizer["signalPath.vulkan"]} · {this._formats.VulkanProfileLabel(vulkan.Profile)}",
         _ => this._localizer["signalPath.cpu"],
     };
-
-    /// <summary>
-    /// The title of an element with a name of its own; a name that only repeats the kind adds nothing to it
-    /// </summary>
-    /// <param name="kindName">The name of the kind of the element</param>
-    /// <param name="name">The name of the element</param>
-    /// <returns>The title</returns>
-    protected virtual string ElementTitle(string kindName, string name) =>
-        name.Equals(kindName, StringComparison.CurrentCultureIgnoreCase) ? kindName : $"{kindName} · {name}";
-
-    /// <summary>
-    /// The title of an element the path has no description for: its name in the chain
-    /// </summary>
-    /// <param name="step">The step of the element</param>
-    /// <returns>The title</returns>
-    protected virtual string PlainTitle(SignalStep step) =>
-        this.Named(step.Params, this._localizer.Labelled("elements.names.", SnakeCaseEnumConverter<StepKind>.Name(step.Kind)));
-
-    /// <summary>
-    /// A gain in dB with its sign
-    /// </summary>
-    /// <param name="db">The gain, a finite number</param>
-    /// <param name="digits">The most decimals shown</param>
-    /// <returns>The text</returns>
-    protected virtual string SignedLabel(double db, int digits) => (db > 0 ? "+" : string.Empty) + this._formats.DbLabel(db, digits);
-
-    /// <summary>
-    /// The level of a crossfeed in dB
-    /// </summary>
-    /// <param name="feedDb">The level, a finite number</param>
-    /// <returns>The text</returns>
-    protected virtual string CrossfeedLabel(double feedDb) => this._formats.DbLabel(feedDb);
-
-    #endregion
-
-    #region Private methods
 
     /// <summary>
     /// The rows of the steps the path shows, from <paramref name="start"/> to before <paramref name="end"/>
@@ -383,7 +351,7 @@ public class SignalPathDescriber
                 return this.DescribeVolume(parameters);
             default:
                 // An element without a description of its own: its title, then its output
-                return new StepDescription(this.PlainTitle(step), string.Join(" · ", this.FormatParts(step.Output, false)), []);
+                return new StepDescription(this.Named(parameters, this._localizer.Labelled("elements.names.", SnakeCaseEnumConverter<StepKind>.Name(step.Kind))), string.Join(" · ", this.FormatParts(step.Output, false)), []);
         }
     }
 
@@ -464,7 +432,7 @@ public class SignalPathDescriber
         string preset = this._localizer.Labelled("elements.presets.", Text(parameters["preset"]));
         string cutoff = $"{this.NumberText(parameters["cutoff_hz"], 0)} Hz";
         double? feedDb = ParseNumber(parameters["feed_db"]);
-        string feed = feedDb is not null && double.IsFinite(feedDb.Value) ? this.CrossfeedLabel(feedDb.Value) : "—";
+        string feed = feedDb is not null && double.IsFinite(feedDb.Value) ? this._formats.DbLabel(feedDb.Value) : "—";
         return new StepDescription(
             this.Named(parameters, this._localizer["elements.names.crossfeed"]),
             $"{preset} · {cutoff} · {feed}",
@@ -642,10 +610,6 @@ public class SignalPathDescriber
         {
             fact.Add(this._localizer["signalPath.muted"]);
         }
-        else if (this.UnknownVolume is string unknown)
-        {
-            fact.Add(unknown);
-        }
         return new StepDescription(this._localizer["signalPath.volumeStep"], string.Join(" · ", fact), []);
     }
 
@@ -712,7 +676,7 @@ public class SignalPathDescriber
     {
         if (db is null || !double.IsFinite(db.Value))
             return "—";
-        return this.SignedLabel(db.Value, digits);
+        return (db > 0 ? "+" : string.Empty) + this._formats.DbLabel(db.Value, digits);
     }
 
     /// <summary>
@@ -816,7 +780,7 @@ public class SignalPathDescriber
     }
 
     /// <summary>
-    /// The title of an element: the name of its kind, with its own name when it has one
+    /// The title of an element: the name of its kind, with its own name when it has one that says more
     /// </summary>
     /// <param name="parameters">The parameters of the step</param>
     /// <param name="kindName">The name of the kind</param>
@@ -828,19 +792,10 @@ public class SignalPathDescriber
         {
             string name = value.GetValue<string>();
             if (!string.IsNullOrEmpty(name))
-                return this.ElementTitle(kindName, name);
+                return name.Equals(kindName, StringComparison.CurrentCultureIgnoreCase) ? kindName : $"{kindName} · {name}";
         }
         return kindName;
     }
-
-    #endregion
-
-    #region Properties
-
-    /// <summary>
-    /// What the volume shows in place of a level nobody declares; null for nothing
-    /// </summary>
-    protected virtual string? UnknownVolume => null;
 
     #endregion
 
