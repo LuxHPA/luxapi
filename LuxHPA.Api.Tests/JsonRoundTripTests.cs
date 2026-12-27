@@ -30,18 +30,18 @@ public sealed class JsonRoundTripTests
     }
 
     /// <summary>
-    /// The control of a LuxDSP that does not tell the services and the radio reads without them
+    /// The control of a LuxDSP that does not send the services and the radio reads with both, which it has
     /// </summary>
     [Fact]
-    public void ControlInfoReadsWithoutServicesAndRadio()
+    public void ControlInfoReadsWithServicesAndRadio()
     {
-        ControlInfo info = new ControlInfo("LMS", ControlState.Connected, false, true, false, Services: true, Radio: true);
+        ControlInfo info = new ControlInfo("LMS", ControlState.Connected, false, true, false, Services: false, Radio: false);
         string json = JsonSerializer.Serialize(info, ApiJsonContext.Relaxed.ControlInfo);
 
-        Assert.EndsWith(",\"services\":true,\"radio\":true}", json);
+        Assert.EndsWith(",\"services\":false,\"radio\":false}", json);
         Assert.Equal(info, JsonSerializer.Deserialize(json, ApiJsonContext.Relaxed.ControlInfo));
-        Assert.Equal(info with { Services = false, Radio = false },
-            JsonSerializer.Deserialize(json.Replace(",\"services\":true,\"radio\":true", string.Empty), ApiJsonContext.Relaxed.ControlInfo));
+        Assert.Equal(info with { Services = true, Radio = true },
+            JsonSerializer.Deserialize(json.Replace(",\"services\":false,\"radio\":false", string.Empty), ApiJsonContext.Relaxed.ControlInfo));
     }
 
     /// <summary>

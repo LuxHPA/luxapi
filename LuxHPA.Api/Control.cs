@@ -364,8 +364,13 @@ public sealed record QueueItem(
 /// The LuxDSP players measure the envelope of their tracks and send it as <see cref="PlayerSnapshot.Waveform"/> and
 /// <see cref="PlaybackPresence.Waveform"/>
 /// </param>
-/// <param name="Services">The music server has online services, which <c>/api/player/{id}/services</c> lists</param>
-/// <param name="Radio">The music server has a radio, which <c>/api/player/{id}/radio</c> opens</param>
+/// <param name="Services">
+/// The music server has online services, which <c>/api/player/{id}/services</c> lists; LuxDSP 0.4.0 has them and does not
+/// send the field
+/// </param>
+/// <param name="Radio">
+/// The music server has a radio, which <c>/api/player/{id}/radio</c> opens; LuxDSP 0.4.0 has it and does not send the field
+/// </param>
 public sealed record ControlInfo(
     [property: JsonPropertyName("server_name")] string MusicServerName,
     ControlState State,
@@ -378,8 +383,8 @@ public sealed record ControlInfo(
     bool ShufflePlay = false,
     bool AlbumFormats = false,
     bool Waveforms = false,
-    bool Services = false,
-    bool Radio = false);
+    bool Services = true,
+    bool Radio = true);
 
 /// <summary>
 /// An order of a list of the library
