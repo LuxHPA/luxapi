@@ -45,7 +45,7 @@ public abstract class MusicClient : ApiClient
     /// <returns>The control of the music server</returns>
     public Task<ControlInfo> InfoAsync(CancellationToken cancellationToken)
     {
-        return this.SendAsync<ControlInfo>(HttpMethod.Get, "api/player", null, cancellationToken);
+        return this.GetAsync("api/player", this.Info<ControlInfo>(), cancellationToken);
     }
 
     /// <summary>
@@ -57,7 +57,7 @@ public abstract class MusicClient : ApiClient
     /// <param name="type">The JSON of the answer</param>
     /// <param name="cancellationToken">Stops the request</param>
     /// <returns>The page</returns>
-    public Task<T> QueueAsync<T>(string playerId, int offset, int count, JsonTypeInfo<T> type, CancellationToken cancellationToken)
+    public Task<QueuePage> QueueAsync(string playerId, int offset, int count, JsonTypeInfo<QueuePage> type, CancellationToken cancellationToken)
     {
         string uri = FormattableString.Invariant($"api/player/{Uri.EscapeDataString(playerId)}/queue?offset={offset}&count={count}");
         return this.GetAsync(uri, type, cancellationToken);
@@ -180,13 +180,6 @@ public abstract class MusicClient : ApiClient
         .Where(TakesTracks);
 
     /// <summary>
-    /// Whether tracks can be added to a playlist
-    /// </summary>
-    /// <param name="playlist">The playlist</param>
-    /// <returns>True for a saved one the music server edits</returns>
-    public static bool TakesTracks(Playlist playlist) => playlist.Editable && !playlist.FromService;
-
-    /// <summary>
     /// Adds the tracks of items at the end of a saved playlist, one request after the other in the order given. A request
     /// that fails stops the others
     /// </summary>
@@ -222,7 +215,7 @@ public abstract class MusicClient : ApiClient
     /// <returns>The information</returns>
     public Task<AlbumInfo> AlbumInfoAsync(string albumRef, CancellationToken cancellationToken)
     {
-        return this.SendAsync<AlbumInfo>(HttpMethod.Get, $"api/library/albums/{Uri.EscapeDataString(albumRef)}/info", null, cancellationToken);
+        return this.GetAsync($"api/library/albums/{Uri.EscapeDataString(albumRef)}/info", this.Info<AlbumInfo>(), cancellationToken);
     }
 
     /// <summary>
@@ -234,7 +227,7 @@ public abstract class MusicClient : ApiClient
     public Task<List<AlbumFormat>> AlbumFormatsAsync(IEnumerable<string> albumRefs, CancellationToken cancellationToken)
     {
         string refs = string.Join(",", albumRefs.Select(Uri.EscapeDataString));
-        return this.SendAsync<List<AlbumFormat>>(HttpMethod.Get, $"api/library/albums/formats?refs={refs}", null, cancellationToken);
+        return this.GetAsync($"api/library/albums/formats?refs={refs}", this.Info<List<AlbumFormat>>(), cancellationToken);
     }
 
     /// <summary>
@@ -248,7 +241,7 @@ public abstract class MusicClient : ApiClient
     public Task<List<IndexLetter>> IndexAsync(string kind, LibrarySort? sort, CancellationToken cancellationToken)
     {
         string order = sort is null ? "" : "?sort=" + SnakeCaseEnumConverter<LibrarySort>.Name(sort.Value);
-        return this.SendAsync<List<IndexLetter>>(HttpMethod.Get, $"api/library/{kind}/index{order}", null, cancellationToken);
+        return this.GetAsync($"api/library/{kind}/index{order}", this.Info<List<IndexLetter>>(), cancellationToken);
     }
 
     /// <summary>
@@ -271,6 +264,17 @@ public abstract class MusicClient : ApiClient
         string uri = FormattableString.Invariant($"api/player/{Uri.EscapeDataString(playerId)}/{path}?{search}offset={offset}&count={count}");
         return this.GetAsync(uri, type, cancellationToken);
     }
+
+    #endregion
+
+    #region Private methods
+
+    /// <summary>
+    /// Whether tracks can be added to a playlist
+    /// </summary>
+    /// <param name="playlist">The playlist</param>
+    /// <returns>True for a saved one the music server edits</returns>
+    private static bool TakesTracks(Playlist playlist) => playlist.Editable && !playlist.FromService;
 
     #endregion
 }

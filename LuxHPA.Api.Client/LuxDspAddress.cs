@@ -7,8 +7,8 @@ using System.Net;
 namespace LuxHPA.Api.Client;
 
 /// <summary>
-/// The address of a LuxDSP server as the <c>-w</c> option of LuxPlayer reads it: a DNS name, an IPv4 or an IPv6 address,
-/// and a port
+/// The address of a LuxDSP server: a DNS name, an IPv4 or an IPv6 address, and a port. The <c>-w</c> option of LuxPlayer
+/// takes it as <see cref="ToString"/> writes it, and also a host alone or a URL
 /// </summary>
 public sealed record LuxDspAddress
 {

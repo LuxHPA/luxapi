@@ -7,7 +7,8 @@ using LuxHPA.Api.Json;
 namespace LuxHPA.Api.Presentation;
 
 /// <summary>
-/// The albums of the lists: those of the sections that gather some of the library, and the ones whose format is asked apart
+/// The albums of the lists: those of the sections that gather some of the library, on the shelves of Home with the
+/// playlists, and the ones whose format is asked apart
 /// </summary>
 public static class LibraryAlbums
 {
@@ -32,6 +33,25 @@ public static class LibraryAlbums
         LibrarySection.FavoriteAlbums => client.BrowseAsync(playerId!, "favorite-albums", null, offset, count, ApiJsonContext.Tolerant.PageAlbum, cancellationToken),
         _ => throw new ArgumentOutOfRangeException(nameof(section), section, null),
     };
+
+    /// <summary>
+    /// Reads the items of a shelf of Home
+    /// </summary>
+    /// <typeparam name="T">The items as the interface shows them</typeparam>
+    /// <param name="client">The API of LuxDSP</param>
+    /// <param name="section">The shelf, one of <see cref="LibraryLayout.Shelves"/></param>
+    /// <param name="playerId">The player of the music server, which the favorites are read for</param>
+    /// <param name="album">The item of an album</param>
+    /// <param name="playlist">The item of a playlist</param>
+    /// <param name="cancellationToken">Cancels the reading</param>
+    /// <returns>The items</returns>
+    public static async Task<List<T>> HomeShelfAsync<T>(
+        this MusicClient client, LibrarySection section, string? playerId, Func<Album, T> album, Func<Playlist, T> playlist, CancellationToken cancellationToken)
+    {
+        if (section == LibrarySection.Playlists)
+            return (await client.LibraryAsync("playlists", null, 0, LibraryLayout.SHELF_SIZE, ApiJsonContext.Tolerant.PagePlaylist, cancellationToken)).Items.Select(playlist).ToList();
+        return (await client.CollectionAsync(section, playerId, 0, LibraryLayout.SHELF_SIZE, cancellationToken)).Items.Select(album).ToList();
+    }
 
     /// <summary>
     /// Reads the shelves under the tracks of an album of the library, at the same time: the other albums of its artist,

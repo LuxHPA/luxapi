@@ -3,6 +3,7 @@
 
 using LuxHPA.Api.Client;
 using LuxHPA.Api.Json;
+using LuxHPA.Api.Presentation;
 using System.Net;
 
 namespace LuxHPA.Api.Tests;
@@ -67,6 +68,27 @@ public sealed class MusicClientTests
         Assert.Equal(2, server.Bodies.Count);
     }
 
+    /// <summary>
+    /// Each shelf of Home reads its own list, the playlists and the albums alike
+    /// </summary>
+    /// <param name="section">The shelf</param>
+    /// <param name="path">The list it reads</param>
+    /// <param name="item">What it shows</param>
+    [Theory]
+    [InlineData(LibrarySection.RecentlyPlayed, "/api/library/recently-played", "album Blue")]
+    [InlineData(LibrarySection.RecentlyAdded, "/api/library/new-music", "album Blue")]
+    [InlineData(LibrarySection.FavoriteAlbums, "/api/player/kitchen/favorite-albums", "album Blue")]
+    [InlineData(LibrarySection.Playlists, "/api/library/playlists", "playlist Jazz")]
+    public async Task ReadsTheShelvesOfHome(LibrarySection section, string path, string item)
+    {
+        Server server = new Server(answer: """{"offset":0,"total":1,"items":[{"title":"Blue","name":"Jazz"}]}""");
+
+        List<string> items = await server.HomeShelfAsync(section, "kitchen", album => $"album {album.Title}", playlist => $"playlist {playlist.Name}", CancellationToken.None);
+
+        Assert.Equal([item], items);
+        Assert.Equal($"{path}?offset=0&count={LibraryLayout.SHELF_SIZE}", server.Addresses.Single());
+    }
+
     #endregion
 
     #region Nested classes
@@ -80,27 +102,38 @@ public sealed class MusicClientTests
         /// Creates the server
         /// </summary>
         /// <param name="refused">The request it refuses, the first being 1; none for zero</param>
-        public Server(int refused = 0)
-            : this(new List<string>(), refused)
+        /// <param name="answer">The answer to the others</param>
+        public Server(int refused = 0, string answer = """{"outcome":"none"}""")
+            : this([], [], refused, answer)
         {
         }
 
         /// <summary>
-        /// Creates the server on the list of what it is asked
+        /// Creates the server on the lists of what it is asked
         /// </summary>
-        /// <param name="bodies">The list</param>
+        /// <param name="addresses">The addresses</param>
+        /// <param name="bodies">The bodies</param>
         /// <param name="refused">The request it refuses</param>
-        private Server(List<string> bodies, int refused)
+        /// <param name="answer">The answer to the others</param>
+        private Server(List<string> addresses, List<string> bodies, int refused, string answer)
             : base(new HttpClient(new Answers(request =>
             {
-                bodies.Add(request.Content!.ReadAsStringAsync().Result);
-                return bodies.Count == refused
+                addresses.Add(request.RequestUri!.PathAndQuery);
+                if (request.Content is not null)
+                    bodies.Add(request.Content.ReadAsStringAsync().Result);
+                return addresses.Count == refused
                     ? new HttpResponseMessage(HttpStatusCode.NotFound)
-                    : new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent("""{"outcome":"none"}""") };
+                    : new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(answer) };
             })) { BaseAddress = new Uri("http://luxdsp/") }, ApiJsonContext.Tolerant.Options)
         {
+            this.Addresses = addresses;
             this.Bodies = bodies;
         }
+
+        /// <summary>
+        /// The addresses of the requests, in their order
+        /// </summary>
+        public List<string> Addresses { get; }
 
         /// <summary>
         /// The bodies of the requests, in their order
