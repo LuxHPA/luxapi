@@ -68,6 +68,26 @@ public sealed class ApiClientTests
         Assert.Null(error.Code);
     }
 
+    /// <summary>
+    /// An error status with the JSON of another program leaves the status alone, whichever way the client reads the API
+    /// </summary>
+    /// <param name="body">The body of the answer</param>
+    [Theory]
+    [InlineData("{}")]
+    [InlineData("null")]
+    [InlineData("""{"type":"about:blank","title":"Bad Gateway","status":502}""")]
+    public async Task ReadsTheJsonOfAnotherProgram(string body)
+    {
+        foreach (ApiJsonContext json in new[] { ApiJsonContext.Default, ApiJsonContext.Tolerant })
+        {
+            using HttpResponseMessage answer = new HttpResponseMessage(HttpStatusCode.BadGateway) { Content = new StringContent(body, Encoding.UTF8, "application/problem+json") };
+
+            ApiException error = await Assert.ThrowsAsync<ApiException>(() => ApiException.EnsureSuccessAsync(answer, json.Options, CancellationToken.None));
+
+            Assert.Equal((HttpStatusCode.BadGateway, null, "LuxDSP answered 502"), (error.Status, error.Code, error.Message));
+        }
+    }
+
     #endregion
 
     #region Nested classes

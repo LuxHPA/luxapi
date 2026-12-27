@@ -70,17 +70,18 @@ public sealed class ApiException : Exception
         if (response.IsSuccessStatusCode)
             return;
 
-        ErrorEnvelope? envelope;
+        ErrorBody? body;
         try
         {
-            envelope = await response.Content.ReadFromJsonAsync((JsonTypeInfo<ErrorEnvelope>)json.GetTypeInfo(typeof(ErrorEnvelope)), cancellationToken);
+            // The JSON of another program can read as an envelope without its error
+            body = (await response.Content.ReadFromJsonAsync((JsonTypeInfo<ErrorEnvelope>)json.GetTypeInfo(typeof(ErrorEnvelope)), cancellationToken))?.Error;
         }
         catch (JsonException)
         {
             // A proxy or the host can answer without the error body of the API
-            envelope = null;
+            body = null;
         }
-        throw new ApiException(response.StatusCode, envelope?.Error.Code ?? $"LuxDSP answered {(int)response.StatusCode}", envelope?.Error);
+        throw new ApiException(response.StatusCode, body?.Code ?? $"LuxDSP answered {(int)response.StatusCode}", body);
     }
 
     #endregion
