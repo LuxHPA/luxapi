@@ -686,7 +686,7 @@ public class SignalPathDescriber
     /// <returns>The text</returns>
     private string Centi(double? centi)
     {
-        return centi is null ? "−∞ dB" : this.SignedDb(centi.Value / 100, 2);
+        return centi is null ? Formats.SILENCE : this.SignedDb(centi.Value / 100, 2);
     }
 
     /// <summary>

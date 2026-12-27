@@ -13,6 +13,15 @@ namespace LuxHPA.Api.Presentation;
 /// </summary>
 public sealed partial class Formats
 {
+    #region Constants
+
+    /// <summary>
+    /// The level of silence in dB
+    /// </summary>
+    internal const string SILENCE = "−∞ dB";
+
+    #endregion
+
     #region Static fields
 
     /// <summary>
@@ -332,7 +341,16 @@ public sealed partial class Formats
     /// <param name="digits">The most decimals shown</param>
     /// <returns>The label</returns>
     public string DbLabel(double db, int digits = 1) =>
-        (Math.Round(db, digits, MidpointRounding.AwayFromZero) < 0 ? "−" : string.Empty) + this.NumberLabel(Math.Abs(db), digits) + " dB";
+        Decibels(db, digits, this.NumberLabel(Math.Abs(db), digits));
+
+    /// <summary>
+    /// The level of a volume in dB, always with one decimal, which keeps its width while the volume moves:
+    /// <c>−20.0 dB</c>
+    /// </summary>
+    /// <param name="db">The level; null for silence</param>
+    /// <returns>The label</returns>
+    public static string VolumeLabel(double? db) =>
+        db is double level ? Decibels(level, 1, Math.Abs(level).ToString("0.0", CultureInfo.CurrentCulture)) : SILENCE;
 
     /// <summary>
     /// A running time in its two largest units: <c>2 h 05 min</c>, <c>11 min 27 s</c>
@@ -421,6 +439,16 @@ public sealed partial class Formats
     /// <returns>The format; null for none</returns>
     private string? ListedAlbumLabel(string? codec, int? rateHz, int? bits, bool mixed) =>
         !mixed && this.AlbumLabel(codec, rateHz, bits, false, false) is { Length: > 0 } format ? format : null;
+
+    /// <summary>
+    /// A level in dB with a true minus sign, which a level that rounds to zero goes without
+    /// </summary>
+    /// <param name="db">The level</param>
+    /// <param name="digits">The decimals the level is rounded to</param>
+    /// <param name="number">The level without its sign, as a text</param>
+    /// <returns>The label</returns>
+    private static string Decibels(double db, int digits, string number) =>
+        (Math.Round(db, digits, MidpointRounding.AwayFromZero) < 0 ? "−" : string.Empty) + number + " dB";
 
     /// <summary>
     /// A number in the culture in use with at most <paramref name="digits"/> decimals, grouped when its rounded integer
