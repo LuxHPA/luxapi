@@ -13,7 +13,7 @@ namespace LuxHPA.Api.Live;
 public sealed record TrackEnvelope(byte[] Left, byte[] Right, double Step);
 
 /// <summary>
-/// Decodes the envelope of the current track of a player, once for each <see cref="Waveform"/>
+/// Decodes the envelope of a track, once for each <see cref="Waveform"/>
 /// </summary>
 public sealed class EnvelopeDecoder
 {
@@ -39,11 +39,18 @@ public sealed class EnvelopeDecoder
     /// <param name="snapshot">The state of the player; <see langword="null"/> for none</param>
     /// <returns>The envelope, the same object for the same waveform; <see langword="null"/> for a track without a
     /// duration or while LuxDSP measures none</returns>
-    public TrackEnvelope? Decode(PlayerSnapshot? snapshot)
-    {
-        double length = snapshot?.NowPlaying?.Duration ?? 0;
+    public TrackEnvelope? Decode(PlayerSnapshot? snapshot) => this.Decode(snapshot?.Waveform, snapshot?.NowPlaying?.Duration ?? 0);
 
-        if (snapshot?.Waveform is not Waveform waveform || length <= 0)
+    /// <summary>
+    /// The envelope of a waveform
+    /// </summary>
+    /// <param name="waveform">The waveform; <see langword="null"/> for none</param>
+    /// <param name="length">The length of the track, in seconds</param>
+    /// <returns>The envelope, the same object for the same waveform; <see langword="null"/> without a waveform or a
+    /// length</returns>
+    public TrackEnvelope? Decode(Waveform? waveform, double length)
+    {
+        if (waveform is null || length <= 0)
             return null;
         if (!ReferenceEquals(waveform, this._waveform))
         {
