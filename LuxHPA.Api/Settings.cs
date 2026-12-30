@@ -7,7 +7,7 @@ using System.Text.Json.Serialization;
 namespace LuxHPA.Api;
 
 /// <summary>
-/// The runtime settings as the API shows them: the LMS password stays in the server
+/// The runtime settings as the API shows them: the password of the music server stays in the server
 /// </summary>
 /// <param name="Revision">Revision for optimistic concurrency: an update must carry the current one</param>
 /// <param name="Source">
@@ -28,6 +28,7 @@ public sealed record RuntimeSettings(
 [JsonPolymorphic(TypeDiscriminatorPropertyName = "kind")]
 [JsonDerivedType(typeof(Lms), "lms")]
 [JsonDerivedType(typeof(Roon), "roon")]
+[JsonDerivedType(typeof(OpenSubsonic), "opensubsonic")]
 public abstract record SourceSettings
 {
     /// <summary>
@@ -45,7 +46,31 @@ public abstract record SourceSettings
     /// <param name="Transport">The stream of the players</param>
     /// <param name="Control">The control of the Core; <see langword="null"/> plays without one</param>
     public sealed record Roon(string Host, TransportSettings Transport, RoonControl? Control) : SourceSettings;
+
+    /// <summary>
+    /// A server with the OpenSubsonic interface, as Navidrome: LuxDSP reads its files and plays them from a queue of
+    /// its own
+    /// </summary>
+    /// <param name="Address">The address of the server, with its scheme, its port and its path</param>
+    /// <param name="Username">The user whose password is stored</param>
+    /// <param name="AcceptedCertificate">
+    /// The SHA-256 fingerprint of the certificate accepted although the machine of LuxDSP does not recognise it;
+    /// <see langword="null"/> for none
+    /// </param>
+    /// <param name="Libraries">The music libraries to show; none for all of them</param>
+    public sealed record OpenSubsonic(
+        string Address,
+        string Username,
+        string? AcceptedCertificate,
+        IReadOnlyList<MusicLibrary> Libraries) : SourceSettings;
 }
+
+/// <summary>
+/// A music library of a server
+/// </summary>
+/// <param name="Id">The id of the library, which stays when the library is renamed</param>
+/// <param name="Name">The name of the library</param>
+public sealed record MusicLibrary(string Id, string Name);
 
 /// <summary>
 /// The stream of the players of a source
@@ -105,6 +130,7 @@ public sealed record SettingsUpdate(
 [JsonPolymorphic(TypeDiscriminatorPropertyName = "kind")]
 [JsonDerivedType(typeof(Lms), "lms")]
 [JsonDerivedType(typeof(Roon), "roon")]
+[JsonDerivedType(typeof(OpenSubsonic), "opensubsonic")]
 public abstract record SourceUpdate
 {
     /// <summary>
@@ -122,6 +148,24 @@ public abstract record SourceUpdate
     /// <param name="Transport">The stream of the players</param>
     /// <param name="Control">The control of the Core; <see langword="null"/> plays without one</param>
     public sealed record Roon(string Host, TransportSettings Transport, RoonControl? Control) : SourceUpdate;
+
+    /// <summary>
+    /// A server with the OpenSubsonic interface, as Navidrome
+    /// </summary>
+    /// <param name="Address">The address of the server, with its scheme, its port and its path</param>
+    /// <param name="Credentials">
+    /// The user and, to change it, the password; a server at another address needs it again
+    /// </param>
+    /// <param name="AcceptedCertificate">
+    /// The SHA-256 fingerprint of the certificate accepted although the machine of LuxDSP does not recognise it;
+    /// <see langword="null"/> for none
+    /// </param>
+    /// <param name="Libraries">The music libraries to show; none for all of them</param>
+    public sealed record OpenSubsonic(
+        string Address,
+        CredentialsUpdate Credentials,
+        string? AcceptedCertificate,
+        IReadOnlyList<MusicLibrary> Libraries) : SourceUpdate;
 }
 
 /// <summary>
@@ -132,7 +176,7 @@ public abstract record SourceUpdate
 public sealed record LmsControlUpdate(ushort Port, CredentialsUpdate? Credentials = null);
 
 /// <summary>
-/// The LMS user in a save of the settings
+/// The user of a music server in a save of the settings
 /// </summary>
 /// <param name="Username">The user name</param>
 /// <param name="Password">The new password; absent to keep the stored one of the same user</param>
