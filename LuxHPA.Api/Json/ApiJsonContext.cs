@@ -45,6 +45,8 @@ namespace LuxHPA.Api.Json;
 [JsonSerializable(typeof(PlayerLogPage))]
 [JsonSerializable(typeof(PlayerLogLevelView))]
 [JsonSerializable(typeof(PlayerLogLevelChange))]
+[JsonSerializable(typeof(PrivateZoneView))]
+[JsonSerializable(typeof(PrivateZoneChange))]
 [JsonSerializable(typeof(ConversionView))]
 [JsonSerializable(typeof(OutputConfigView))]
 [JsonSerializable(typeof(OutputConfigDraft))]

@@ -612,3 +612,19 @@ public sealed record ControlSnapshot(
 /// revision is not above the highest one it has seen
 /// </param>
 public sealed record LiveSnapshot(ControlSnapshot Snapshot, ulong Revision);
+
+/// <summary>
+/// Whether the music server hides the zone of a player from its other apps
+/// </summary>
+/// <param name="PlayerId">The player</param>
+/// <param name="Private">
+/// Whether the zone is private; <see langword="null"/> while the player is not connected, or when the music server has no
+/// private zones for it
+/// </param>
+public sealed record PrivateZoneView(string PlayerId, bool? Private);
+
+/// <summary>
+/// A change of the privacy of the zone of a player
+/// </summary>
+/// <param name="Private">Whether to make the zone private</param>
+public sealed record PrivateZoneChange(bool Private);
