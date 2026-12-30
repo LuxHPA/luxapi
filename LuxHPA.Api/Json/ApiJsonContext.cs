@@ -96,6 +96,7 @@ namespace LuxHPA.Api.Json;
 [JsonSerializable(typeof(SourceUpdate.Lms), TypeInfoPropertyName = "SourceUpdateLms")]
 [JsonSerializable(typeof(SourceUpdate.Roon), TypeInfoPropertyName = "SourceUpdateRoon")]
 [JsonSerializable(typeof(TransportSettings.SlimProto), TypeInfoPropertyName = "TransportSettingsSlimProto")]
+[JsonSerializable(typeof(TransportSettings.Raat), TypeInfoPropertyName = "TransportSettingsRaat")]
 [JsonSerializable(typeof(ControlInfo))]
 [JsonSerializable(typeof(List<PlayerEntry>))]
 [JsonSerializable(typeof(RoonProfilesRequest))]

@@ -52,6 +52,7 @@ public abstract record SourceSettings
 /// </summary>
 [JsonPolymorphic(TypeDiscriminatorPropertyName = "kind")]
 [JsonDerivedType(typeof(SlimProto), "slimproto")]
+[JsonDerivedType(typeof(Raat), "raat")]
 public abstract record TransportSettings
 {
     /// <summary>
@@ -59,6 +60,11 @@ public abstract record TransportSettings
     /// </summary>
     /// <param name="Port">The SlimProto port of the music server</param>
     public sealed record SlimProto(ushort Port) : TransportSettings;
+
+    /// <summary>
+    /// RAAT, the protocol of the Roon audio devices: the Core finds the players and connects to LuxDSP
+    /// </summary>
+    public sealed record Raat : TransportSettings;
 }
 
 /// <summary>
