@@ -29,6 +29,7 @@ public sealed record RuntimeSettings(
 [JsonDerivedType(typeof(Lms), "lms")]
 [JsonDerivedType(typeof(Roon), "roon")]
 [JsonDerivedType(typeof(OpenSubsonic), "opensubsonic")]
+[JsonDerivedType(typeof(Jellyfin), "jellyfin")]
 public abstract record SourceSettings
 {
     /// <summary>
@@ -59,6 +60,22 @@ public abstract record SourceSettings
     /// </param>
     /// <param name="Libraries">The music libraries to show; none for all of them</param>
     public sealed record OpenSubsonic(
+        string Address,
+        string Username,
+        string? AcceptedCertificate,
+        IReadOnlyList<MusicLibrary> Libraries) : SourceSettings;
+
+    /// <summary>
+    /// Jellyfin: LuxDSP reads its files and plays them from a queue of its own
+    /// </summary>
+    /// <param name="Address">The address of the server, with its scheme, its port and its path</param>
+    /// <param name="Username">The user LuxDSP is logged in as</param>
+    /// <param name="AcceptedCertificate">
+    /// The SHA-256 fingerprint of the certificate accepted although the machine of LuxDSP does not recognise it;
+    /// <see langword="null"/> for none
+    /// </param>
+    /// <param name="Libraries">The music libraries to show; none for all of them</param>
+    public sealed record Jellyfin(
         string Address,
         string Username,
         string? AcceptedCertificate,
@@ -131,6 +148,7 @@ public sealed record SettingsUpdate(
 [JsonDerivedType(typeof(Lms), "lms")]
 [JsonDerivedType(typeof(Roon), "roon")]
 [JsonDerivedType(typeof(OpenSubsonic), "opensubsonic")]
+[JsonDerivedType(typeof(Jellyfin), "jellyfin")]
 public abstract record SourceUpdate
 {
     /// <summary>
@@ -164,6 +182,20 @@ public abstract record SourceUpdate
     public sealed record OpenSubsonic(
         string Address,
         CredentialsUpdate Credentials,
+        string? AcceptedCertificate,
+        IReadOnlyList<MusicLibrary> Libraries) : SourceUpdate;
+
+    /// <summary>
+    /// Jellyfin, with the login stored for this address: only a login changes the user
+    /// </summary>
+    /// <param name="Address">The address of the server, with its scheme, its port and its path</param>
+    /// <param name="AcceptedCertificate">
+    /// The SHA-256 fingerprint of the certificate accepted although the machine of LuxDSP does not recognise it;
+    /// <see langword="null"/> for none
+    /// </param>
+    /// <param name="Libraries">The music libraries to show; none for all of them</param>
+    public sealed record Jellyfin(
+        string Address,
         string? AcceptedCertificate,
         IReadOnlyList<MusicLibrary> Libraries) : SourceUpdate;
 }
@@ -281,6 +313,34 @@ public sealed record RoonProfilesRequest(string Host);
 /// <param name="Id">The id of the profile, which stays when the profile is renamed</param>
 /// <param name="Name">The name of the profile</param>
 public sealed record RoonProfile(string Id, string Name);
+
+/// <summary>
+/// A Jellyfin server found on the network of LuxDSP
+/// </summary>
+/// <param name="Name">The name of the server</param>
+/// <param name="Address">The address the server gives itself</param>
+public sealed record FoundJellyfinServer(string Name, string Address);
+
+/// <summary>
+/// A login to a Jellyfin server with the password, which serves only for this: the source is saved with it
+/// </summary>
+/// <param name="Source">The source to save</param>
+/// <param name="Credentials">The user and the password; absent for a user without one</param>
+public sealed record JellyfinPasswordLogin(SourceUpdate.Jellyfin Source, CredentialsUpdate Credentials);
+
+/// <summary>
+/// A Quick Connect: the user types its code on a device where they are logged in to Jellyfin
+/// </summary>
+/// <param name="Code">The code</param>
+public sealed record JellyfinQuickConnect(string Code);
+
+/// <summary>
+/// What became of a Quick Connect
+/// </summary>
+/// <param name="Settings">
+/// The settings saved with the login; <see langword="null"/> until the user approves the code
+/// </param>
+public sealed record JellyfinLogin(RuntimeSettings? Settings);
 
 /// <summary>
 /// The result of a reachability check
