@@ -30,6 +30,7 @@ public sealed record RuntimeSettings(
 [JsonDerivedType(typeof(Roon), "roon")]
 [JsonDerivedType(typeof(OpenSubsonic), "opensubsonic")]
 [JsonDerivedType(typeof(Jellyfin), "jellyfin")]
+[JsonDerivedType(typeof(Plex), "plex")]
 public abstract record SourceSettings
 {
     /// <summary>
@@ -78,6 +79,22 @@ public abstract record SourceSettings
     public sealed record Jellyfin(
         string Address,
         string Username,
+        string? AcceptedCertificate,
+        IReadOnlyList<MusicLibrary> Libraries) : SourceSettings;
+
+    /// <summary>
+    /// Plex: LuxDSP reads its files and plays them from a queue of its own
+    /// </summary>
+    /// <param name="Server">The server</param>
+    /// <param name="Address">The address the server was found at, with its scheme and its port</param>
+    /// <param name="AcceptedCertificate">
+    /// The SHA-256 fingerprint of the certificate accepted although the machine of LuxDSP does not recognise it;
+    /// <see langword="null"/> for none
+    /// </param>
+    /// <param name="Libraries">The music libraries to show; none for all of them</param>
+    public sealed record Plex(
+        PlexServer Server,
+        string Address,
         string? AcceptedCertificate,
         IReadOnlyList<MusicLibrary> Libraries) : SourceSettings;
 }
@@ -149,6 +166,7 @@ public sealed record SettingsUpdate(
 [JsonDerivedType(typeof(Roon), "roon")]
 [JsonDerivedType(typeof(OpenSubsonic), "opensubsonic")]
 [JsonDerivedType(typeof(Jellyfin), "jellyfin")]
+[JsonDerivedType(typeof(Plex), "plex")]
 public abstract record SourceUpdate
 {
     /// <summary>
@@ -198,6 +216,16 @@ public abstract record SourceUpdate
         string Address,
         string? AcceptedCertificate,
         IReadOnlyList<MusicLibrary> Libraries) : SourceUpdate;
+
+    /// <summary>
+    /// Plex, with the server and the login stored: only the choice of a server changes them
+    /// </summary>
+    /// <param name="AcceptedCertificate">
+    /// The SHA-256 fingerprint of the certificate accepted although the machine of LuxDSP does not recognise it;
+    /// <see langword="null"/> for none
+    /// </param>
+    /// <param name="Libraries">The music libraries to show; none for all of them</param>
+    public sealed record Plex(string? AcceptedCertificate, IReadOnlyList<MusicLibrary> Libraries) : SourceUpdate;
 }
 
 /// <summary>
@@ -341,6 +369,39 @@ public sealed record JellyfinQuickConnect(string Code);
 /// The settings saved with the login; <see langword="null"/> until the user approves the code
 /// </param>
 public sealed record JellyfinLogin(RuntimeSettings? Settings);
+
+/// <summary>
+/// A login to Plex: the user types its code at <c>plex.tv</c>, or opens the link that has it
+/// </summary>
+/// <param name="Code">The code</param>
+/// <param name="Link">The page of <c>plex.tv</c> with the code already typed</param>
+public sealed record PlexPin(string Code, string Link);
+
+/// <summary>
+/// What became of a login to Plex
+/// </summary>
+/// <param name="Servers">
+/// The servers of the account, to choose one from; <see langword="null"/> until the user approves the code
+/// </param>
+public sealed record PlexLogin(IReadOnlyList<PlexServer>? Servers);
+
+/// <summary>
+/// A server of a Plex account
+/// </summary>
+/// <param name="Id">The id of the server, which stays when the server is renamed</param>
+/// <param name="Name">The name of the server</param>
+public sealed record PlexServer(string Id, string Name);
+
+/// <summary>
+/// The choice of a server of a Plex account, which saves the source
+/// </summary>
+/// <param name="Id">The id of the server</param>
+/// <param name="AcceptedCertificate">
+/// The SHA-256 fingerprint of the certificate accepted although the machine of LuxDSP does not recognise it;
+/// <see langword="null"/> for none
+/// </param>
+/// <param name="Code">The code of the login; absent for the account of the saved source</param>
+public sealed record PlexServerChoice(string Id, string? AcceptedCertificate, string? Code = null);
 
 /// <summary>
 /// The result of a reachability check
