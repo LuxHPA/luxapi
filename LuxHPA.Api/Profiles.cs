@@ -251,7 +251,8 @@ public sealed record CrossfeedElement(
 /// <param name="Name">The name the user gave the element</param>
 /// <param name="Bypass">Keeps the element in the document without compiling it</param>
 /// <param name="Knots">The knots, by strictly increasing frequency</param>
-public sealed record FirfitElement(string Id, string Name, bool Bypass, IReadOnlyList<FirfitKnot> Knots)
+/// <param name="Taps">The length of the FIR; a document without it has the default of sox_ng2</param>
+public sealed record FirfitElement(string Id, string Name, bool Bypass, IReadOnlyList<FirfitKnot> Knots, uint Taps = 2047)
     : ProfileElement(Id, Name, Bypass);
 
 /// <summary>
@@ -591,6 +592,7 @@ public sealed record ProfileCatalog(
 /// <param name="Presets">The crossfeed presets</param>
 /// <param name="Q">The equalizer quality factor</param>
 /// <param name="Shapes">The equalizer shapes</param>
+/// <param name="Taps">The length of the FIR of an equalizer curve</param>
 /// <param name="Type">The element type</param>
 public sealed record ElementCatalog(
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] ValueRange? CutoffHz = null,
@@ -601,6 +603,7 @@ public sealed record ElementCatalog(
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] IReadOnlyList<CrossfeedLevels>? Presets = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] ValueRange? Q = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] IReadOnlyList<EqShape>? Shapes = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] ValueRange? Taps = null,
     string Type = "");
 
 /// <summary>

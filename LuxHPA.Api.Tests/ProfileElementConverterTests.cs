@@ -26,7 +26,7 @@ public sealed class ProfileElementConverterTests
         Assert.Equal("{\"id\":\"g\",\"name\":\"n\",\"bypass\":false,\"type\":\"gain\",\"channels\":[1],\"gain_db\":2.0}", JsonSerializer.Serialize(new GainElement("g", "n", false, new Channels([1]), 2), ApiJsonContext.Default.ProfileElement));
         Assert.Equal("{\"id\":\"d\",\"name\":\"n\",\"bypass\":false,\"type\":\"delay\",\"channels\":\"all\",\"delay_ms\":1.25}", JsonSerializer.Serialize(new DelayElement("d", "n", false, new Channels(null), 1.25), ApiJsonContext.Default.ProfileElement));
         Assert.Equal("{\"id\":\"c\",\"name\":\"n\",\"bypass\":false,\"type\":\"crossfeed\",\"preset\":\"chu_moy\",\"cutoff_hz\":700.0,\"feed_db\":4.5}", JsonSerializer.Serialize(new CrossfeedElement("c", "n", false, CrossfeedPreset.ChuMoy, 700, 4.5), ApiJsonContext.Default.ProfileElement));
-        Assert.Equal("{\"id\":\"ff\",\"name\":\"n\",\"bypass\":false,\"type\":\"firfit\",\"knots\":[{\"frequency_hz\":20.0,\"gain_db\":1.0}]}", JsonSerializer.Serialize(new FirfitElement("ff", "n", false, [new FirfitKnot(20, 1)]), ApiJsonContext.Default.ProfileElement));
+        Assert.Equal("{\"id\":\"ff\",\"name\":\"n\",\"bypass\":false,\"type\":\"firfit\",\"knots\":[{\"frequency_hz\":20.0,\"gain_db\":1.0}],\"taps\":4095}", JsonSerializer.Serialize(new FirfitElement("ff", "n", false, [new FirfitKnot(20, 1)], 4095), ApiJsonContext.Default.ProfileElement));
         Assert.Equal("{\"id\":\"b\",\"name\":\"n\",\"bypass\":false,\"type\":\"biquad\",\"channels\":\"all\",\"b0\":1.0,\"b1\":0.0,\"b2\":0.0,\"a0\":1.0,\"a1\":0.0,\"a2\":0.0}", JsonSerializer.Serialize(new BiquadElement("b", "n", false, new Channels(null), 1, 0, 0, 1, 0, 0), ApiJsonContext.Default.ProfileElement));
     }
 
@@ -47,6 +47,16 @@ public sealed class ProfileElementConverterTests
         ];
         foreach (ProfileElement element in elements)
             Assert.Equal(element, JsonSerializer.Deserialize(JsonSerializer.Serialize(element, ApiJsonContext.Default.ProfileElement), ApiJsonContext.Default.ProfileElement));
+    }
+
+    /// <summary>
+    /// A curve exported before it had its taps reads with the default
+    /// </summary>
+    [Fact]
+    public void ReadsACurveWithoutTaps()
+    {
+        ProfileElement? element = JsonSerializer.Deserialize("{\"id\":\"a\",\"name\":\"b\",\"bypass\":false,\"type\":\"firfit\",\"knots\":[{\"frequency_hz\":20.0,\"gain_db\":1.0}]}", ApiJsonContext.Default.ProfileElement);
+        Assert.Equal(2047u, Assert.IsType<FirfitElement>(element).Taps);
     }
 
     /// <summary>
