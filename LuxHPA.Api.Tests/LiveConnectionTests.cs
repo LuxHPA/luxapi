@@ -174,6 +174,37 @@ public sealed class LiveConnectionTests : IAsyncLifetime
     }
 
     /// <summary>
+    /// A track that fails is told once, by its title; what failed before the player was followed, or while the
+    /// connection was down, is not told
+    /// </summary>
+    [Fact]
+    public async Task TellsTheTracksThatFailWhileItFollows()
+    {
+        FollowedPlayer player = this.Player(out ChannelReader<ulong> answers);
+        List<string> failed = new List<string>();
+        player.TrackFailed += failed.Add;
+        this._hub.Failed = new FailedTrack(4, "Before");
+        await this._connection.StartAsync(this._stop.Token);
+        player.Follow(PLAYER, this._stop.Token);
+        ulong seen = await this.NextAsync(answers);
+
+        player.Take(new PlayerLive(Snapshot(PLAYER, this._hub.Failed), seen + 1), 0);
+        Assert.Empty(failed);
+        player.Take(new PlayerLive(Snapshot(PLAYER, new FailedTrack(5, "A")), seen + 2), 0);
+        player.Take(new PlayerLive(Snapshot(PLAYER, new FailedTrack(5, "A")), seen + 3), 0);
+        player.Take(new PlayerLive(Snapshot(PLAYER, new FailedTrack(6, "A")), seen + 4), 0);
+        Assert.Equal(["A", "A"], failed);
+
+        player.ReadAgain(reopened: true);
+        this._hub.Failed = new FailedTrack(7, "Down");
+        player.Follow(PLAYER, this._stop.Token);
+        seen = await this.NextAsync(answers);
+        Assert.Equal(["A", "A"], failed);
+        player.Take(new PlayerLive(Snapshot(PLAYER, new FailedTrack(8, "B")), seen + 1), 0);
+        Assert.Equal(["A", "A", "B"], failed);
+    }
+
+    /// <summary>
     /// The messages of the control plane give the state of its control alone while they are not read whole
     /// </summary>
     [Fact]
@@ -278,11 +309,13 @@ public sealed class LiveConnectionTests : IAsyncLifetime
     /// A player that plays nothing
     /// </summary>
     /// <param name="playerId">The id of the player</param>
+    /// <param name="failed">The last track that failed</param>
     /// <returns>Its state</returns>
-    private static PlayerSnapshot Snapshot(string playerId) => new PlayerSnapshot(
+    private static PlayerSnapshot Snapshot(string playerId, FailedTrack? failed = null) => new PlayerSnapshot(
         new ControlPlayer(playerId, "Zone", PlayState.Stopped, [], false, RepeatMode.Off, RadioState.Off, new PlayerVolume(VolumeKind.Fixed, null, null, false)),
         null,
-        new QueueSummary(0, null, null, "1"));
+        new QueueSummary(0, null, null, "1"),
+        Failed: failed);
 
     #endregion
 
@@ -315,6 +348,11 @@ public sealed class LiveConnectionTests : IAsyncLifetime
         /// The server refuses the session of every request
         /// </summary>
         public bool Refuses { get; set; }
+
+        /// <summary>
+        /// The last track that failed on the player
+        /// </summary>
+        public FailedTrack? Failed { get; set; }
 
         /// <summary>
         /// The requests received
@@ -353,7 +391,7 @@ public sealed class LiveConnectionTests : IAsyncLifetime
         public PlayerLive Follow(string? playerId)
         {
             state.Followers.Enqueue((this.Context.ConnectionId, playerId));
-            return new PlayerLive(playerId is null ? null : Snapshot(playerId), ++state.Revision);
+            return new PlayerLive(playerId is null ? null : Snapshot(playerId, state.Failed), ++state.Revision);
         }
 
         /// <summary>

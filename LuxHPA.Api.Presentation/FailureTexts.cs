@@ -8,7 +8,7 @@ using System.Net;
 namespace LuxHPA.Api.Presentation;
 
 /// <summary>
-/// The failures of the requests to LuxDSP in the words of the user
+/// The failures of the requests to LuxDSP and of the tracks in the words of the user
 /// </summary>
 public static class FailureTexts
 {
@@ -23,6 +23,15 @@ public static class FailureTexts
     /// <returns>The text, as «Command not carried out: LuxDSP does not answer»</returns>
     public static string Failure(this IStringLocalizer texts, string failure, Exception error) =>
         texts.Cause(error) is string cause ? texts["music.failed", failure, cause] : failure;
+
+    /// <summary>
+    /// A track the player could not play
+    /// </summary>
+    /// <param name="texts">The texts</param>
+    /// <param name="title">The title of the track</param>
+    /// <returns>The text, as «Could not play: So What»</returns>
+    public static string TrackFailure(this IStringLocalizer texts, string title) =>
+        texts["music.failed", texts[MusicActions.PlayFailedKey(ItemAction.PlayNow)], title];
 
     /// <summary>
     /// The cause of the failure of a request to LuxDSP in the words of the user, when it is one the user can act on, as

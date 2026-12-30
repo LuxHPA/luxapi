@@ -75,7 +75,20 @@ public sealed record PlayerLive(PlayerSnapshot? Snapshot, ulong Revision);
 /// <param name="Waveform">
 /// The envelope of the current track, when the player is a LuxDSP player whose track LuxDSP measures
 /// </param>
-public sealed record PlayerSnapshot(ControlPlayer Player, NowPlaying? NowPlaying, QueueSummary Queue, Waveform? Waveform = null);
+/// <param name="Failed">The last track that could not play, for a player whose queue LuxDSP keeps</param>
+public sealed record PlayerSnapshot(
+    ControlPlayer Player,
+    NowPlaying? NowPlaying,
+    QueueSummary Queue,
+    Waveform? Waveform = null,
+    FailedTrack? Failed = null);
+
+/// <summary>
+/// The last track a player could not play
+/// </summary>
+/// <param name="Id">Grows at each failure: a new value is a new failure, also of the same track</param>
+/// <param name="Title">The title of the track</param>
+public sealed record FailedTrack(ulong Id, string Title);
 
 /// <summary>
 /// The envelope of the current track as LuxDSP measured it while the track played: the RMS of each channel against

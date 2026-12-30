@@ -134,8 +134,9 @@ public sealed class FollowedPlayer
                 {
                     if (reading != this._readings || playerId != this.Id)
                         return;
+                    bool changed = this.Take(live, at);
                     this._again = false;
-                    if (this.Take(live, at))
+                    if (changed)
                         this.Answered?.Invoke();
                 });
             }
@@ -150,7 +151,9 @@ public sealed class FollowedPlayer
     }
 
     /// <summary>
-    /// Takes a state of the player newer than those seen
+    /// Takes a state of the player newer than those seen, and raises <see cref="TrackFailed"/> when a track failed since
+    /// the one before. The failures count from the first state of the player, and again from the first one after the
+    /// connection opened again: the ones before are old by then
     /// </summary>
     /// <param name="live">The state with its revision</param>
     /// <param name="at">When it arrived, on the clock of the player</param>
@@ -161,9 +164,12 @@ public sealed class FollowedPlayer
             || this.Id is null
             || (live.Snapshot is not null && live.Snapshot.Player.Id != this.Id))
             return false;
+        PlayerSnapshot? known = this._again ? null : this.Current;
         this._seen = Math.Max(this._seen, live.Revision);
         this.Current = live.Snapshot;
         this.ReceivedAt = at;
+        if (known is not null && live.Snapshot?.Failed is FailedTrack failed && failed.Id != known.Failed?.Id)
+            this.TrackFailed?.Invoke(failed.Title);
         return true;
     }
 
@@ -194,6 +200,11 @@ public sealed class FollowedPlayer
     /// The answer to <see cref="Follow"/> changed the state. On the thread of the owner
     /// </summary>
     public event Action? Answered;
+
+    /// <summary>
+    /// The player could not play a track, told with its title. On the thread of the owner
+    /// </summary>
+    public event Action<string>? TrackFailed;
 
     #endregion
 }
