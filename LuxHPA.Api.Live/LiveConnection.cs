@@ -203,7 +203,7 @@ public abstract class LiveConnection
         if (this._wholeControl && this.Changed is not null)
             this.Listen<ControlSnapshot>(connection, "Changed", (snapshot, revision) => this.Changed?.Invoke(snapshot, revision));
         else if (this.ControlStateSeen is not null)
-            this.Listen<ControlHeader>(connection, "Changed", (header, revision) => this.ControlStateSeen?.Invoke(header.Control, revision));
+            this.Listen<ControlHeader>(connection, "Changed", (header, revision) => this.ControlStateSeen?.Invoke(header, revision));
     }
 
     /// <summary>
@@ -358,9 +358,9 @@ public abstract class LiveConnection
 
     /// <summary>
     /// The control plane changed, with the state of its control and its revision, while the messages are read for that
-    /// state alone
+    /// state alone. A new revision of the settings may name another music server in the same state
     /// </summary>
-    public event Action<ControlState, ulong>? ControlStateSeen;
+    public event Action<ControlHeader, ulong>? ControlStateSeen;
 
     /// <summary>
     /// The players of the music server changed, with the revision of the players
