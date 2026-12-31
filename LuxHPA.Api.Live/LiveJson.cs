@@ -8,18 +8,32 @@ using System.Text.Json.Serialization;
 namespace LuxHPA.Api.Live;
 
 /// <summary>
-/// The state of the control of a control plane, read alone from a message of the hub with the revision of the settings
-/// that name the music server
+/// The state of the control of a control plane, read alone from a message of the hub with the settings that name the
+/// music server
 /// </summary>
-/// <param name="Settings">The revision of the settings</param>
+/// <param name="Settings">The settings that name the music server</param>
 /// <param name="Control">The state of the control</param>
-public sealed record ControlHeader(SettingsHeader Settings, ControlState Control);
+public sealed record ControlHeader(SettingsHeader Settings, ControlState Control)
+{
+    #region Public methods
+
+    /// <summary>
+    /// The header of a control plane read whole
+    /// </summary>
+    /// <param name="snapshot">The control plane</param>
+    /// <returns>The header</returns>
+    public static ControlHeader Of(ControlSnapshot snapshot) =>
+        new ControlHeader(new SettingsHeader(snapshot.Settings.Revision, snapshot.Settings.Source), snapshot.Control);
+
+    #endregion
+}
 
 /// <summary>
-/// The revision of the runtime settings, read alone
+/// The revision of the runtime settings with the music server, read alone
 /// </summary>
 /// <param name="Revision">The revision</param>
-public sealed record SettingsHeader(long Revision);
+/// <param name="Source">The music server; <see langword="null"/> until one is configured</param>
+public sealed record SettingsHeader(long Revision, SourceSettings? Source);
 
 /// <summary>
 /// The JSON of the messages of the hub: the models of LuxHPA.Api and <see cref="ControlHeader"/>

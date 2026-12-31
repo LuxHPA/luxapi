@@ -252,15 +252,19 @@ public sealed class LiveConnectionTests : IAsyncLifetime
     public async Task ReadsTheStateOfTheControlAlone()
     {
         Channel<string> read = Channel.CreateUnbounded<string>();
-        ControlSnapshot sent = new ControlSnapshot([], [], new RuntimeSettings(7, null, 0, new EngineSettings { MultiThreaded = false, Backend = new EngineBackend.Cpu() }), 0, ControlState.Unreachable);
-        this._connection.ControlStateSeen += (header, revision) => read.Writer.TryWrite($"{header.Control} {header.Settings.Revision} {revision}");
+        ControlSnapshot sent = new ControlSnapshot([], [], new RuntimeSettings(
+            7, new SourceSettings.Plex("http://music:32400", null, []), 0,
+            new EngineSettings { MultiThreaded = false, Backend = new EngineBackend.Cpu() }),
+            0, ControlState.Unreachable);
+        this._connection.ControlStateSeen += (header, revision) => read.Writer.TryWrite(string.Join(
+            ' ', header.Control, header.Settings.Revision, (header.Settings.Source as SourceSettings.Plex)?.Address, revision));
         this._connection.Changed += (snapshot, revision) => read.Writer.TryWrite($"whole {snapshot.Control} {revision}");
         this._connection.ReadWholeControl(false);
         await this._connection.StartAsync(this._stop.Token);
         IHubContext<TestHub> hub = this._app.Services.GetRequiredService<IHubContext<TestHub>>();
 
         await hub.Clients.All.SendAsync("Changed", sent, 1ul);
-        Assert.Equal("Unreachable 7 1", await this.NextAsync(read.Reader));
+        Assert.Equal("Unreachable 7 http://music:32400 1", await this.NextAsync(read.Reader));
         this._connection.ReadWholeControl(true);
         await hub.Clients.All.SendAsync("Changed", sent, 2ul);
         Assert.Equal("whole Unreachable 2", await this.NextAsync(read.Reader));

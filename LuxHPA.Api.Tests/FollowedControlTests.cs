@@ -53,20 +53,20 @@ public sealed class FollowedControlTests
     [Fact]
     public async Task ReadsOnceForEachMusicServer()
     {
-        FollowedControl control = this.Control(false);
+        FollowedControl control = this.Control();
 
-        Assert.True(control.Take(ControlState.Connected, 1, CancellationToken.None));
+        Assert.True(control.Take(Header(ControlState.Connected, 1), CancellationToken.None));
         await this.RunNextAsync();
         Assert.Equal("Server 1", control.Info?.MusicServerName);
-        Assert.False(control.Take(ControlState.Connected, 1, CancellationToken.None));
+        Assert.False(control.Take(Header(ControlState.Connected, 1), CancellationToken.None));
 
-        Assert.True(control.Take(ControlState.Connected, 2, CancellationToken.None));
+        Assert.True(control.Take(Header(ControlState.Connected, 2), CancellationToken.None));
         Assert.Equal("Server 1", control.Info?.MusicServerName);
         await this.RunNextAsync();
         Assert.Equal("Server 2", control.Info?.MusicServerName);
 
         control.ReadAgain();
-        Assert.True(control.Take(ControlState.Connected, 2, CancellationToken.None));
+        Assert.True(control.Take(Header(ControlState.Connected, 2), CancellationToken.None));
         await this.RunNextAsync();
         Assert.Equal("Server 3", control.Info?.MusicServerName);
         Assert.Equal(3, this._requests);
@@ -78,11 +78,11 @@ public sealed class FollowedControlTests
     [Fact]
     public async Task DropsTheAnswerOfAControlThatWent()
     {
-        FollowedControl control = this.Control(false);
+        FollowedControl control = this.Control();
 
-        control.Take(ControlState.Connected, 1, CancellationToken.None);
+        control.Take(Header(ControlState.Connected, 1), CancellationToken.None);
         Action answer = await this.NextAsync();
-        Assert.True(control.Take(ControlState.Unreachable, 1, CancellationToken.None));
+        Assert.True(control.Take(Header(ControlState.Unreachable, 1), CancellationToken.None));
         answer();
 
         Assert.Equal(ControlState.Unreachable, control.State);
@@ -90,33 +90,47 @@ public sealed class FollowedControlTests
     }
 
     /// <summary>
-    /// A reading that fails is repeated until LuxDSP answers; what was read before goes at the failure or stays until
-    /// the answer, as the owner asks
+    /// A reading that fails is repeated until LuxDSP answers, and what was read before stays until the answer
     /// </summary>
-    /// <param name="forgets">Whether it goes at the failure</param>
-    [Theory]
-    [InlineData(true)]
-    [InlineData(false)]
-    public async Task ReadsAgainAfterAFailure(bool forgets)
+    [Fact]
+    public async Task ReadsAgainAfterAFailure()
     {
-        FollowedControl control = this.Control(forgets);
-        control.Take(ControlState.Connected, 1, CancellationToken.None);
+        FollowedControl control = this.Control();
+        control.Take(Header(ControlState.Connected, 1), CancellationToken.None);
         await this.RunNextAsync();
 
         this._failures = 1;
-        control.Take(ControlState.Connected, 2, CancellationToken.None);
-        if (forgets)
-        {
-            await this.RunNextAsync();
-            Assert.Null(control.Info);
-        }
-        else
-        {
-            Assert.Equal("Server 1", control.Info?.MusicServerName);
-        }
-        await this.RunNextAsync();
+        control.Take(Header(ControlState.Connected, 2), CancellationToken.None);
+        Action answer = await this.NextAsync();
+        Assert.Equal("Server 1", control.Info?.MusicServerName);
+        answer();
 
         Assert.Equal("Server 3", control.Info?.MusicServerName);
+    }
+
+    /// <summary>
+    /// What a music server offers goes as soon as the settings name another one, and stays for other settings of the
+    /// same one
+    /// </summary>
+    /// <param name="kept">Whether it stays</param>
+    /// <param name="host">The host of the new settings</param>
+    /// <param name="port">The port of the control of the new settings</param>
+    /// <param name="username">The user of the new settings</param>
+    [Theory]
+    [InlineData(true, "music", 9000, "me")]
+    [InlineData(false, "other", 9000, null)]
+    [InlineData(false, "music", 9001, null)]
+    public async Task ForgetsAnotherMusicServer(bool kept, string host, int port, string? username)
+    {
+        FollowedControl control = this.Control();
+        control.Take(Header(ControlState.Connected, 1, Lms("music", 9000)), CancellationToken.None);
+        await this.RunNextAsync();
+
+        control.Take(Header(ControlState.Connected, 2, Lms(host, (ushort)port, username)), CancellationToken.None);
+        Assert.Equal(kept ? "Server 1" : null, control.Info?.MusicServerName);
+        await this.RunNextAsync();
+
+        Assert.Equal("Server 2", control.Info?.MusicServerName);
     }
 
     #endregion
@@ -126,9 +140,8 @@ public sealed class FollowedControlTests
     /// <summary>
     /// A control on a LuxDSP that counts its answers
     /// </summary>
-    /// <param name="forgets">Whether a reading that fails forgets what was read</param>
     /// <returns>The control</returns>
-    private FollowedControl Control(bool forgets)
+    private FollowedControl Control()
     {
         Client client = new Client(_ =>
         {
@@ -139,8 +152,30 @@ public sealed class FollowedControlTests
             return new HttpResponseMessage(HttpStatusCode.OK) { Content = JsonContent.Create(info, ApiJsonContext.Tolerant.ControlInfo) };
         });
 
-        return new FollowedControl(client, action => this._posted.Writer.TryWrite(action), NullLogger.Instance) { ForgetsOnFailure = forgets };
+        return new FollowedControl(client, action => this._posted.Writer.TryWrite(action), NullLogger.Instance);
     }
+
+    /// <summary>
+    /// A state of the control
+    /// </summary>
+    /// <param name="state">The state</param>
+    /// <param name="settings">The revision of the settings</param>
+    /// <param name="source">The music server they name</param>
+    /// <returns>The header of its control plane</returns>
+    private static ControlHeader Header(ControlState state, long settings, SourceSettings? source = null) =>
+        new ControlHeader(new SettingsHeader(settings, source), state);
+
+    /// <summary>
+    /// An LMS
+    /// </summary>
+    /// <param name="host">Its host</param>
+    /// <param name="port">The port of its web interface</param>
+    /// <param name="username">The user of its password protection; <see langword="null"/> without it</param>
+    /// <returns>The music server</returns>
+    private static SourceSettings Lms(string host, ushort port, string? username = null) =>
+        new SourceSettings.Lms(
+            host, new TransportSettings.SlimProto(3483),
+            new LmsControl(port, username is null ? null : new LmsUser(username)));
 
     /// <summary>
     /// What the next reading hands over

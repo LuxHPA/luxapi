@@ -35,6 +35,11 @@ public sealed class FollowedControl
     private long _settings;
 
     /// <summary>
+    /// The music server of <see cref="State"/>
+    /// </summary>
+    private (Type? Kind, string? Address, ushort? Port) _server;
+
+    /// <summary>
     /// <see cref="Info"/> is read, or being read
     /// </summary>
     private bool _informed;
@@ -87,21 +92,24 @@ public sealed class FollowedControl
 
     /// <summary>
     /// Takes the state of the control. What a connected music server offers is read again after each failure, and stays
-    /// the one read last until the answer
+    /// the one read last until the answer; another music server starts without it
     /// </summary>
-    /// <param name="state">The state</param>
-    /// <param name="settings">The revision of the settings that name the music server</param>
+    /// <param name="control">The state, with the settings that name the music server</param>
     /// <param name="cancellationToken">Stops the reading</param>
     /// <returns>True when the state changed, or what the music server offers is read again</returns>
-    public bool Take(ControlState state, long settings, CancellationToken cancellationToken)
+    public bool Take(ControlHeader control, CancellationToken cancellationToken)
     {
-        bool reads = state == ControlState.Connected && (settings != this._settings || !this._informed);
+        (Type? Kind, string? Address, ushort? Port) server = ServerOf(control.Settings.Source);
+        bool another = server != this._server;
+        bool reads = control.Control == ControlState.Connected
+            && (control.Settings.Revision != this._settings || !this._informed);
 
-        this._settings = settings;
-        if (state == this.State && !reads)
+        this._settings = control.Settings.Revision;
+        this._server = server;
+        if (control.Control == this.State && !reads)
             return false;
-        this.State = state;
-        if (state != ControlState.Connected)
+        this.State = control.Control;
+        if (another || control.Control != ControlState.Connected)
             this.Info = null;
         this._informed = reads;
         int reading = ++this._readings;
@@ -122,39 +130,39 @@ public sealed class FollowedControl
     /// <returns>A task that completes with the reading</returns>
     private Task ReadAsync(int reading, CancellationToken cancellationToken)
     {
-        void Tell(Action change) => this._post(() =>
-        {
-            if (reading != this._readings)
-                return;
-            change();
-            this.Changed?.Invoke();
-        });
-
         return RepeatedReading.RunAsync(
             async () =>
             {
                 ControlInfo info = await this._client.InfoAsync(cancellationToken);
-                Tell(() => this.Info = info);
+                this._post(() =>
+                {
+                    if (reading != this._readings)
+                        return;
+                    this.Info = info;
+                    this.Changed?.Invoke();
+                });
             },
             () => reading == Volatile.Read(ref this._readings),
-            error =>
-            {
-                this._logger.LogWarning(error, "control of the music server not read");
-                if (this.ForgetsOnFailure)
-                    Tell(() => this.Info = null);
-            },
+            error => this._logger.LogWarning(error, "control of the music server not read"),
             cancellationToken);
     }
+
+    /// <summary>
+    /// What tells a music server from another one: its kind and where its control answers
+    /// </summary>
+    /// <param name="source">The music server of the settings; <see langword="null"/> for none</param>
+    /// <returns>Its kind, its host or address and, for LMS, the port of its web interface</returns>
+    private static (Type? Kind, string? Address, ushort? Port) ServerOf(SourceSettings? source) => source switch
+    {
+        SourceSettings.Lms lms => (typeof(SourceSettings.Lms), lms.Host, lms.Control?.Port),
+        SourceSettings.Roon roon => (typeof(SourceSettings.Roon), roon.Host, null),
+        SourceSettings.MusicServer server => (server.GetType(), server.Address, null),
+        _ => default,
+    };
 
     #endregion
 
     #region Properties
-
-    /// <summary>
-    /// A reading that fails forgets <see cref="Info"/>, which can be of another music server by then; otherwise it stays
-    /// until the answer
-    /// </summary>
-    public bool ForgetsOnFailure { get; init; }
 
     /// <summary>
     /// The state of the control; <see langword="null"/> before the first one
