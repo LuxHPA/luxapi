@@ -378,8 +378,8 @@ public sealed record PlayerPlatform(string Os, string? OsVersion, string Arch, s
 /// <param name="DevicePeriod">The period requested from the device</param>
 /// <param name="Io">How the player writes to the device</param>
 /// <param name="RealtimePriority">The real-time priority of the output thread</param>
-/// <param name="RateChangeDelayMs">Pause before playing after a change of rate, in milliseconds</param>
-/// <param name="DsdSwitchDelayMs">Pause before playing after a switch between PCM and DSD, in milliseconds</param>
+/// <param name="RateChangeDelayMs">Silence at a change of rate, half before the change and half after it, in milliseconds</param>
+/// <param name="DsdSwitchDelayMs">Silence at a switch between PCM and DSD, half before the switch and half after it, in milliseconds</param>
 public sealed record StartOptions(
     DsdOutput? Dsd,
     IReadOnlyList<uint>? RatesHz,

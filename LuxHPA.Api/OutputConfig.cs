@@ -31,8 +31,8 @@ public sealed record OutputConfigDraft(string Name, OutputConfig Config);
 /// <param name="AlsaDoubleOpen">ALSA opens the device twice</param>
 /// <param name="AlsaPcmBridge">ALSA opens PCM at 44.1 kHz on a switch to native DSD</param>
 /// <param name="RealtimePriority">The real-time priority of the output thread</param>
-/// <param name="RateChangeDelayMs">Pause before playing after a change of rate, in milliseconds</param>
-/// <param name="DsdSwitchDelayMs">Pause before playing after a switch between PCM and DSD, in milliseconds</param>
+/// <param name="RateChangeDelayMs">Silence at a change of rate, half before the change and half after it, in milliseconds</param>
+/// <param name="DsdSwitchDelayMs">Silence at a switch between PCM and DSD, half before the switch and half after it, in milliseconds</param>
 /// <param name="IdleCloseSeconds">Idle time after which the output closes; <see langword="null"/> keeps it open</param>
 public sealed record OutputConfig(
     DeviceRef Device,
