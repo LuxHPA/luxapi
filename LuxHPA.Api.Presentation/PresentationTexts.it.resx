@@ -546,6 +546,9 @@
   <data name="server.targetMissing" xml:space="preserve">
     <value>{0} non compare su {1}</value>
   </data>
+  <data name="control.state.connecting" xml:space="preserve">
+    <value>Connessione al server musicale…</value>
+  </data>
   <data name="control.state.credentials_rejected" xml:space="preserve">
     <value>Il server musicale ha rifiutato le credenziali</value>
   </data>

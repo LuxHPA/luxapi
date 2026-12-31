@@ -47,6 +47,7 @@ public sealed class FailureTextsTests
     /// <param name="expected">The text</param>
     [Theory]
     [InlineData(ControlState.None, "Nessun server musicale collegato")]
+    [InlineData(ControlState.Connecting, "Connessione al server musicale…")]
     [InlineData(ControlState.CredentialsRejected, "Il server musicale ha rifiutato le credenziali")]
     [InlineData(ControlState.Unreachable, "Server musicale non raggiungibile")]
     public void TellsWhyTheControlDoesNotPlay(ControlState control, string expected) => Assert.Equal(expected, ItalianTexts().Cause(control));

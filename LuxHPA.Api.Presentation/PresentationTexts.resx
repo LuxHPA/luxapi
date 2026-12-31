@@ -546,6 +546,9 @@
   <data name="server.targetMissing" xml:space="preserve">
     <value>{0} does not appear on {1}</value>
   </data>
+  <data name="control.state.connecting" xml:space="preserve">
+    <value>Connecting to the music server…</value>
+  </data>
   <data name="control.state.credentials_rejected" xml:space="preserve">
     <value>The music server rejected the credentials</value>
   </data>
