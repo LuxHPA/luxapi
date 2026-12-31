@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Simone Filippini <info@simonefilippini.it>
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+using LuxHPA.Api.Client;
 using Microsoft.Extensions.Logging;
 
 namespace LuxHPA.Api.Live;
@@ -40,7 +41,8 @@ public sealed class FollowedPlayer
     private ulong _seen;
 
     /// <summary>
-    /// Counts the times the state started over: the answer to a following asked before the last one is dropped
+    /// Counts the followings, and the times the state started over: a following asked before the last one is over, and
+    /// its answer dropped
     /// </summary>
     private int _readings;
 
@@ -67,6 +69,7 @@ public sealed class FollowedPlayer
         this._post = post;
         this._clock = clock;
         this._logger = logger;
+        connection.Interrupted += () => post(() => this._readings++);
     }
 
     #endregion
@@ -109,44 +112,39 @@ public sealed class FollowedPlayer
     }
 
     /// <summary>
-    /// Follows a player, unless the connection follows it already; the answer raises <see cref="Answered"/>, and a
-    /// failure waits for the next opening of the connection
+    /// Follows a player, unless the connection follows it already. The answer raises <see cref="Answered"/>; a following
+    /// that fails is asked again until LuxDSP answers it, another one takes its place or the connection drops
     /// </summary>
     /// <param name="playerId">The player to follow; <see langword="null"/> for none</param>
-    /// <param name="cancellationToken">Stops the call</param>
+    /// <param name="cancellationToken">Stops the calls</param>
     /// <returns>True when the call is on its way</returns>
     public bool Follow(string? playerId, CancellationToken cancellationToken)
     {
-        int reading = this._readings;
+        int reading;
 
         if (playerId == this.Id && this.Current is not null && !this._again)
             return false;
         if (playerId != this.Id)
             this.Current = null;
         this.Id = playerId;
-        _ = Task.Run(async () =>
-        {
-            try
+        reading = ++this._readings;
+        _ = Task.Run(() => RepeatedReading.RunAsync(
+            async () =>
             {
                 PlayerLive live = await this._connection.FollowAsync(playerId, cancellationToken);
                 long at = this._clock();
                 this._post(() =>
                 {
-                    if (reading != this._readings || playerId != this.Id)
+                    if (reading != this._readings)
                         return;
                     bool changed = this.Take(live, at);
                     this._again = false;
                     if (changed)
                         this.Answered?.Invoke();
                 });
-            }
-            catch (Exception error)
-            {
-                if (cancellationToken.IsCancellationRequested)
-                    throw;
-                this._logger.LogWarning(error, "player {Player} not followed", playerId);
-            }
-        }, cancellationToken);
+            },
+            () => reading == Volatile.Read(ref this._readings),
+            error => this._logger.LogWarning(error, "player {Player} not followed", playerId), cancellationToken), cancellationToken);
         return true;
     }
 

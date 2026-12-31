@@ -9,6 +9,7 @@ using Microsoft.AspNetCore.SignalR;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
+using LuxHPA.Api.Client;
 using LuxHPA.Api.Json;
 using LuxHPA.Api.Live;
 using System.Collections.Concurrent;
@@ -174,6 +175,46 @@ public sealed class LiveConnectionTests : IAsyncLifetime
     }
 
     /// <summary>
+    /// A following LuxDSP fails is asked again on the same connection until LuxDSP answers it
+    /// </summary>
+    [Fact]
+    public async Task AsksAgainAFollowingThatFailed()
+    {
+        FollowedPlayer player = this.Player(out ChannelReader<ulong> answers);
+        this._hub.Failures = 2;
+        await this._connection.StartAsync(this._stop.Token);
+
+        player.Follow(PLAYER, this._stop.Token);
+        await this.NextAsync(answers);
+
+        Assert.Equal(PLAYER, player.Current?.Player.Id);
+        Assert.Equal(3, this._hub.Followers.Count);
+        Assert.Single(this._hub.Connections);
+    }
+
+    /// <summary>
+    /// Another player takes the place of one whose following failed, which is asked no more
+    /// </summary>
+    [Fact]
+    public async Task FollowsAnotherPlayerInPlaceOfAFailedOne()
+    {
+        Channel<Action> posted = Channel.CreateUnbounded<Action>();
+        FollowedPlayer player = new FollowedPlayer(this._connection, action => posted.Writer.TryWrite(action), () => 0, NullLogger.Instance);
+        this._hub.Failures = 2;
+        await this._connection.StartAsync(this._stop.Token);
+        player.Follow(PLAYER, this._stop.Token);
+        await UntilAsync(() => this._hub.Followers.Count == 2);
+
+        player.Follow("other", this._stop.Token);
+        (await this.NextAsync(posted.Reader))();
+        // Past the wait after which the first player would be asked again
+        await Task.Delay(LiveRetry.Delay(1) * 1.5);
+
+        Assert.Equal("other", player.Current?.Player.Id);
+        Assert.Equal([PLAYER, PLAYER, "other"], this._hub.Followers.Select(follower => follower.PlayerId));
+    }
+
+    /// <summary>
     /// A track that fails is told once, by its title; what failed before the player was followed, or while the
     /// connection was down, is not told
     /// </summary>
@@ -306,6 +347,18 @@ public sealed class LiveConnectionTests : IAsyncLifetime
     private Task<T> NextAsync<T>(ChannelReader<T> items) => items.ReadAsync(this._stop.Token).AsTask().WaitAsync(s_patience);
 
     /// <summary>
+    /// Waits for a condition, within <see cref="s_patience"/>
+    /// </summary>
+    /// <param name="condition">The condition</param>
+    private static async Task UntilAsync(Func<bool> condition)
+    {
+        using CancellationTokenSource late = new CancellationTokenSource(s_patience);
+
+        while (!condition())
+            await Task.Delay(TimeSpan.FromMilliseconds(10), late.Token);
+    }
+
+    /// <summary>
     /// A player that plays nothing
     /// </summary>
     /// <param name="playerId">The id of the player</param>
@@ -350,6 +403,11 @@ public sealed class LiveConnectionTests : IAsyncLifetime
         public bool Refuses { get; set; }
 
         /// <summary>
+        /// The next calls of <c>Follow</c> that fail
+        /// </summary>
+        public int Failures { get; set; }
+
+        /// <summary>
         /// The last track that failed on the player
         /// </summary>
         public FailedTrack? Failed { get; set; }
@@ -391,6 +449,8 @@ public sealed class LiveConnectionTests : IAsyncLifetime
         public PlayerLive Follow(string? playerId)
         {
             state.Followers.Enqueue((this.Context.ConnectionId, playerId));
+            if (state.Failures-- > 0)
+                throw new HubException("The music server does not answer");
             return new PlayerLive(playerId is null ? null : Snapshot(playerId, state.Failed), ++state.Revision);
         }
 
