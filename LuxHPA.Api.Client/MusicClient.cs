@@ -3,13 +3,11 @@
 
 using LuxHPA.Api.Json;
 using System.Text.Json;
-using System.Text.Json.Serialization.Metadata;
 
 namespace LuxHPA.Api.Client;
 
 /// <summary>
-/// The music of a LuxDSP: the players of the music server, their queues and commands, the library and the playlists.
-/// Where an answer has more than one shape, or the client reads its own, the caller gives the JSON of the answer
+/// The music of a LuxDSP: the players of the music server, their queues and commands, the library and the playlists
 /// </summary>
 public abstract class MusicClient : ApiClient
 {
@@ -54,13 +52,11 @@ public abstract class MusicClient : ApiClient
     /// <param name="playerId">The player of the music server</param>
     /// <param name="offset">The first item of the page</param>
     /// <param name="count">The items of the page</param>
-    /// <param name="type">The JSON of the answer</param>
     /// <param name="cancellationToken">Stops the request</param>
     /// <returns>The page</returns>
-    public Task<QueuePage> QueueAsync(string playerId, int offset, int count, JsonTypeInfo<QueuePage> type, CancellationToken cancellationToken)
+    public Task<QueuePage> QueueAsync(string playerId, int offset, int count, CancellationToken cancellationToken)
     {
-        string uri = FormattableString.Invariant($"api/player/{Uri.EscapeDataString(playerId)}/queue?offset={offset}&count={count}");
-        return this.GetAsync(uri, type, cancellationToken);
+        return this.PageAsync<QueuePage>($"api/player/{Uri.EscapeDataString(playerId)}/queue?", offset, count, cancellationToken);
     }
 
     /// <summary>
@@ -111,44 +107,90 @@ public abstract class MusicClient : ApiClient
     }
 
     /// <summary>
-    /// A list of the library, or one of its items: <paramref name="kind"/> is <c>artists</c>, <c>albums</c>,
-    /// <c>tracks</c>, <c>genres</c>, <c>playlists</c>, <c>new-music</c> or <c>recently-played</c>
+    /// A page of a list of the library
     /// </summary>
-    /// <param name="kind">The list</param>
-    /// <param name="itemRef">The item of the list; null for the list itself</param>
-    /// <param name="offset">The first entry of the page</param>
-    /// <param name="count">The entries of the page</param>
-    /// <param name="type">The JSON of the answer</param>
+    /// <typeparam name="T">The items of the list</typeparam>
+    /// <param name="kind">The list, one of <see cref="LibraryKinds"/></param>
+    /// <param name="offset">The first item of the page</param>
+    /// <param name="count">The items of the page</param>
     /// <param name="cancellationToken">Stops the request</param>
-    /// <param name="sort">The order of a list, one of those the music server offers for it; null for its own</param>
-    /// <param name="filter">The text the music server filters a list by, for a list it filters; null for the whole
+    /// <param name="sort">The order of the list, one of those the music server offers for it; null for its own</param>
+    /// <param name="filter">The text the music server filters the list by, for a list it filters; null for the whole
     /// list</param>
-    /// <returns>The list or the item</returns>
-    public Task<T> LibraryAsync<T>(
-        string kind, string? itemRef, int offset, int count, JsonTypeInfo<T> type, CancellationToken cancellationToken, LibrarySort? sort = null,
-        string? filter = null)
+    /// <returns>The page</returns>
+    public Task<Page<T>> LibraryAsync<T>(
+        LibraryKind<T> kind, int offset, int count, CancellationToken cancellationToken, LibrarySort? sort = null, string? filter = null)
     {
-        string item = itemRef is null ? "" : "/" + Uri.EscapeDataString(itemRef);
         string order = sort is null ? "" : "&sort=" + SnakeCaseEnumConverter<LibrarySort>.Name(sort.Value);
         string filtered = filter is null ? "" : "&filter=" + Uri.EscapeDataString(filter);
-        return this.GetAsync(FormattableString.Invariant($"api/library/{kind}{item}?offset={offset}&count={count}{order}{filtered}"), type, cancellationToken);
+        return this.PageAsync<Page<T>>($"api/library/{kind.Name}?", offset, count, cancellationToken, order + filtered);
     }
 
     /// <summary>
-    /// A page of a list about an album of the library: <paramref name="list"/> is <c>artist-albums</c>, its artist with
-    /// its other albums, or <c>similar</c>, the albums similar to it
+    /// An artist of the library with a page of its albums
+    /// </summary>
+    /// <param name="artistRef">The artist</param>
+    /// <param name="offset">The first entry of the page</param>
+    /// <param name="count">The entries of the page</param>
+    /// <param name="cancellationToken">Stops the request</param>
+    /// <returns>The artist with the page</returns>
+    public Task<ArtistDetail> ArtistAsync(string artistRef, int offset, int count, CancellationToken cancellationToken) =>
+        this.PageAsync<ArtistDetail>($"api/library/artists/{Uri.EscapeDataString(artistRef)}?", offset, count, cancellationToken);
+
+    /// <summary>
+    /// An album with a page of its tracks
     /// </summary>
     /// <param name="albumRef">The album</param>
-    /// <param name="list">The list</param>
-    /// <param name="offset">The index of the first album of the page</param>
-    /// <param name="count">The albums at most</param>
-    /// <param name="type">The JSON of the answer</param>
+    /// <param name="offset">The first entry of the page</param>
+    /// <param name="count">The entries of the page</param>
     /// <param name="cancellationToken">Stops the request</param>
-    /// <returns>The list</returns>
-    public Task<T> AlbumListAsync<T>(string albumRef, string list, int offset, int count, JsonTypeInfo<T> type, CancellationToken cancellationToken)
-    {
-        return this.GetAsync(FormattableString.Invariant($"api/library/albums/{Uri.EscapeDataString(albumRef)}/{list}?offset={offset}&count={count}"), type, cancellationToken);
-    }
+    /// <returns>The album with the page</returns>
+    public Task<AlbumDetail> AlbumAsync(string albumRef, int offset, int count, CancellationToken cancellationToken) =>
+        this.PageAsync<AlbumDetail>($"api/library/albums/{Uri.EscapeDataString(albumRef)}?", offset, count, cancellationToken);
+
+    /// <summary>
+    /// A genre of the library with a page of its albums
+    /// </summary>
+    /// <param name="genreRef">The genre</param>
+    /// <param name="offset">The first entry of the page</param>
+    /// <param name="count">The entries of the page</param>
+    /// <param name="cancellationToken">Stops the request</param>
+    /// <returns>The genre with the page</returns>
+    public Task<GenreDetail> GenreAsync(string genreRef, int offset, int count, CancellationToken cancellationToken) =>
+        this.PageAsync<GenreDetail>($"api/library/genres/{Uri.EscapeDataString(genreRef)}?", offset, count, cancellationToken);
+
+    /// <summary>
+    /// A playlist with a page of its tracks
+    /// </summary>
+    /// <param name="playlistRef">The playlist</param>
+    /// <param name="offset">The first entry of the page</param>
+    /// <param name="count">The entries of the page</param>
+    /// <param name="cancellationToken">Stops the request</param>
+    /// <returns>The playlist with the page</returns>
+    public Task<PlaylistDetail> PlaylistAsync(string playlistRef, int offset, int count, CancellationToken cancellationToken) =>
+        this.PageAsync<PlaylistDetail>($"api/library/playlists/{Uri.EscapeDataString(playlistRef)}?", offset, count, cancellationToken);
+
+    /// <summary>
+    /// The artist of an album of the library with a page of its other albums
+    /// </summary>
+    /// <param name="albumRef">The album</param>
+    /// <param name="offset">The first entry of the page</param>
+    /// <param name="count">The entries of the page</param>
+    /// <param name="cancellationToken">Stops the request</param>
+    /// <returns>The artist with the page</returns>
+    public Task<ArtistDetail> ArtistAlbumsAsync(string albumRef, int offset, int count, CancellationToken cancellationToken) =>
+        this.PageAsync<ArtistDetail>($"api/library/albums/{Uri.EscapeDataString(albumRef)}/artist-albums?", offset, count, cancellationToken);
+
+    /// <summary>
+    /// A page of the albums similar to an album of the library
+    /// </summary>
+    /// <param name="albumRef">The album</param>
+    /// <param name="offset">The first entry of the page</param>
+    /// <param name="count">The entries of the page</param>
+    /// <param name="cancellationToken">Stops the request</param>
+    /// <returns>The page</returns>
+    public Task<Page<Album>> SimilarAlbumsAsync(string albumRef, int offset, int count, CancellationToken cancellationToken) =>
+        this.PageAsync<Page<Album>>($"api/library/albums/{Uri.EscapeDataString(albumRef)}/similar?", offset, count, cancellationToken);
 
     /// <summary>
     /// Plays items on a player of the music server, one request after the other, so that the queue has them in the order
@@ -176,7 +218,7 @@ public abstract class MusicClient : ApiClient
     /// <param name="cancellationToken">Stops the requests</param>
     /// <returns>The playlists</returns>
     public IAsyncEnumerable<Playlist> EditablePlaylistsAsync(CancellationToken cancellationToken) => PagedList.ReadAsync(
-        (offset, count) => this.LibraryAsync("playlists", null, offset, count, ApiJsonContext.Tolerant.PagePlaylist, cancellationToken), PLAYLISTS_SIZE)
+        (offset, count) => this.LibraryAsync(LibraryKinds.Playlists, offset, count, cancellationToken), PLAYLISTS_SIZE)
         .Where(TakesTracks);
 
     /// <summary>
@@ -245,29 +287,72 @@ public abstract class MusicClient : ApiClient
     }
 
     /// <summary>
-    /// A list of a player of the music server: <paramref name="path"/> is <c>favorites</c>, <c>services</c>,
-    /// <c>services/{ref}</c>, <c>folders/{ref}</c>, <c>radio</c> or
-    /// <c>search/{kind}</c>, with the references escaped
+    /// A page of the matches of a search for a player of the music server, in the library and in the online services
+    /// </summary>
+    /// <typeparam name="T">The items searched</typeparam>
+    /// <param name="playerId">The player of the music server</param>
+    /// <param name="kind">What is searched: the artists, the albums, the tracks or the playlists</param>
+    /// <param name="text">The text searched</param>
+    /// <param name="offset">The first match of the page</param>
+    /// <param name="count">The matches of the page</param>
+    /// <param name="cancellationToken">Stops the request</param>
+    /// <returns>The page</returns>
+    public Task<Page<T>> SearchAsync<T>(
+        string playerId, LibraryKind<T> kind, string text, int offset, int count, CancellationToken cancellationToken) =>
+        this.PageAsync<Page<T>>(
+            $"api/player/{Uri.EscapeDataString(playerId)}/search/{kind.Name}?text={Uri.EscapeDataString(text)}&", offset, count, cancellationToken);
+
+    /// <summary>
+    /// A page of the online services of the music server
     /// </summary>
     /// <param name="playerId">The player of the music server</param>
-    /// <param name="path">The list</param>
-    /// <param name="text">The text searched; null outside a search</param>
+    /// <param name="offset">The first service of the page</param>
+    /// <param name="count">The services of the page</param>
+    /// <param name="cancellationToken">Stops the request</param>
+    /// <returns>The page</returns>
+    public Task<Page<Service>> ServicesAsync(string playerId, int offset, int count, CancellationToken cancellationToken) =>
+        this.BrowseAsync<Page<Service>>(playerId, "services", offset, count, cancellationToken);
+
+    /// <summary>
+    /// A page of the albums among the favorites of a player of the music server
+    /// </summary>
+    /// <param name="playerId">The player of the music server</param>
+    /// <param name="offset">The first album of the page</param>
+    /// <param name="count">The albums of the page</param>
+    /// <param name="cancellationToken">Stops the request</param>
+    /// <returns>The page</returns>
+    public Task<Page<Album>> FavoriteAlbumsAsync(string playerId, int offset, int count, CancellationToken cancellationToken) =>
+        this.BrowseAsync<Page<Album>>(playerId, "favorite-albums", offset, count, cancellationToken);
+
+    /// <summary>
+    /// A page of a list of a player of the music server
+    /// </summary>
+    /// <typeparam name="T">The answer: a page, or an object that holds one</typeparam>
+    /// <param name="playerId">The player of the music server</param>
+    /// <param name="path">The path of the list under the player, with the references escaped</param>
     /// <param name="offset">The first entry of the page</param>
     /// <param name="count">The entries of the page</param>
-    /// <param name="type">The JSON of the answer</param>
     /// <param name="cancellationToken">Stops the request</param>
-    /// <returns>The list</returns>
-    public Task<T> BrowseAsync<T>(
-        string playerId, string path, string? text, int offset, int count, JsonTypeInfo<T> type, CancellationToken cancellationToken)
-    {
-        string search = text is null ? "" : "text=" + Uri.EscapeDataString(text) + "&";
-        string uri = FormattableString.Invariant($"api/player/{Uri.EscapeDataString(playerId)}/{path}?{search}offset={offset}&count={count}");
-        return this.GetAsync(uri, type, cancellationToken);
-    }
+    /// <returns>The answer</returns>
+    public Task<T> BrowseAsync<T>(string playerId, string path, int offset, int count, CancellationToken cancellationToken) =>
+        this.PageAsync<T>($"api/player/{Uri.EscapeDataString(playerId)}/{path}?", offset, count, cancellationToken);
 
     #endregion
 
     #region Private methods
+
+    /// <summary>
+    /// Reads a page
+    /// </summary>
+    /// <typeparam name="T">The answer: a page, or an object that holds one</typeparam>
+    /// <param name="uri">The address up to the page, with the <c>?</c> or the <c>&amp;</c> the page follows</param>
+    /// <param name="offset">The first entry of the page</param>
+    /// <param name="count">The entries of the page</param>
+    /// <param name="cancellationToken">Stops the request</param>
+    /// <param name="end">What follows the page in the address</param>
+    /// <returns>The answer</returns>
+    private Task<T> PageAsync<T>(string uri, int offset, int count, CancellationToken cancellationToken, string end = "") =>
+        this.GetAsync(uri + FormattableString.Invariant($"offset={offset}&count={count}") + end, this.Info<T>(), cancellationToken);
 
     /// <summary>
     /// Whether tracks can be added to a playlist

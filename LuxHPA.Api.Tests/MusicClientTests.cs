@@ -89,6 +89,44 @@ public sealed class MusicClientTests
         Assert.Equal($"{path}?offset=0&count={LibraryLayout.SHELF_SIZE}", server.Addresses.Single());
     }
 
+    /// <summary>
+    /// Each reading of the music asks its own address, with the references and the texts escaped
+    /// </summary>
+    [Fact]
+    public async Task AsksTheAddressOfWhatItReads()
+    {
+        Server server = new Server(answer: "{}");
+        CancellationToken none = CancellationToken.None;
+
+        await server.LibraryAsync(LibraryKinds.Artists, 0, 50, none);
+        await server.LibraryAsync(LibraryKinds.Albums, 50, 25, none, LibrarySort.MostPlayed, "a&b");
+        await server.ArtistAsync("a/1", 0, 50, none);
+        await server.AlbumAsync("a/1", 0, 50, none);
+        await server.GenreAsync("a/1", 0, 50, none);
+        await server.PlaylistAsync("a/1", 0, 50, none);
+        await server.ArtistAlbumsAsync("a/1", 0, 50, none);
+        await server.SimilarAlbumsAsync("a/1", 0, 50, none);
+        await server.SearchAsync("k:1", LibraryKinds.Tracks, "a&b", 0, 50, none);
+        await server.ServicesAsync("k:1", 0, 50, none);
+        await server.QueueAsync("k:1", 0, 50, none);
+
+        Assert.Equal(
+            [
+                "/api/library/artists?offset=0&count=50",
+                "/api/library/albums?offset=50&count=25&sort=most_played&filter=a%26b",
+                "/api/library/artists/a%2F1?offset=0&count=50",
+                "/api/library/albums/a%2F1?offset=0&count=50",
+                "/api/library/genres/a%2F1?offset=0&count=50",
+                "/api/library/playlists/a%2F1?offset=0&count=50",
+                "/api/library/albums/a%2F1/artist-albums?offset=0&count=50",
+                "/api/library/albums/a%2F1/similar?offset=0&count=50",
+                "/api/player/k%3A1/search/tracks?text=a%26b&offset=0&count=50",
+                "/api/player/k%3A1/services?offset=0&count=50",
+                "/api/player/k%3A1/queue?offset=0&count=50",
+            ],
+            server.Addresses);
+    }
+
     #endregion
 
     #region Nested classes

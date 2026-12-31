@@ -2,7 +2,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 using LuxHPA.Api.Client;
-using LuxHPA.Api.Json;
 
 namespace LuxHPA.Api.Presentation;
 
@@ -60,10 +59,10 @@ public static class MusicCatalogs
     public static async Task<Page<CatalogItem>> CatalogAsync(this MusicClient client, string playerId, string path, int offset, int count, CancellationToken cancellationToken)
     {
         if (path == FAVORITES)
-            return await client.BrowseAsync(playerId, path, null, offset, count, ApiJsonContext.Tolerant.PageCatalogItem, cancellationToken);
+            return await client.BrowseAsync<Page<CatalogItem>>(playerId, path, offset, count, cancellationToken);
         if (path.StartsWith(FOLDERS, StringComparison.Ordinal))
-            return (await client.BrowseAsync(playerId, path, null, offset, count, ApiJsonContext.Tolerant.CatalogFolder, cancellationToken)).Items;
-        return (await client.BrowseAsync(playerId, path, null, offset, count, ApiJsonContext.Tolerant.CatalogDetail, cancellationToken)).Items;
+            return (await client.BrowseAsync<CatalogFolder>(playerId, path, offset, count, cancellationToken)).Items;
+        return (await client.BrowseAsync<CatalogDetail>(playerId, path, offset, count, cancellationToken)).Items;
     }
 
     #endregion

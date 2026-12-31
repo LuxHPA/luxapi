@@ -2,13 +2,12 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 using LuxHPA.Api.Client;
-using LuxHPA.Api.Json;
 
 namespace LuxHPA.Api.Presentation;
 
 /// <summary>
 /// The albums of the lists: those of the sections that gather some of the library, on the shelves of Home with the
-/// playlists, and the ones whose format is asked apart
+/// playlists, the ones whose format is asked apart, and the artists of their tracks
 /// </summary>
 public static class LibraryAlbums
 {
@@ -28,9 +27,9 @@ public static class LibraryAlbums
     public static Task<Page<Album>> CollectionAsync(
         this MusicClient client, LibrarySection section, string? playerId, int offset, int count, CancellationToken cancellationToken) => section switch
     {
-        LibrarySection.RecentlyPlayed => client.LibraryAsync("recently-played", null, offset, count, ApiJsonContext.Tolerant.PageAlbum, cancellationToken),
-        LibrarySection.RecentlyAdded => client.LibraryAsync("new-music", null, offset, count, ApiJsonContext.Tolerant.PageAlbum, cancellationToken),
-        LibrarySection.FavoriteAlbums => client.BrowseAsync(playerId!, "favorite-albums", null, offset, count, ApiJsonContext.Tolerant.PageAlbum, cancellationToken),
+        LibrarySection.RecentlyPlayed => client.LibraryAsync(LibraryKinds.RecentlyPlayed, offset, count, cancellationToken),
+        LibrarySection.RecentlyAdded => client.LibraryAsync(LibraryKinds.NewMusic, offset, count, cancellationToken),
+        LibrarySection.FavoriteAlbums => client.FavoriteAlbumsAsync(playerId!, offset, count, cancellationToken),
         _ => throw new ArgumentOutOfRangeException(nameof(section), section, null),
     };
 
@@ -49,7 +48,7 @@ public static class LibraryAlbums
         this MusicClient client, LibrarySection section, string? playerId, Func<Album, T> album, Func<Playlist, T> playlist, CancellationToken cancellationToken)
     {
         if (section == LibrarySection.Playlists)
-            return (await client.LibraryAsync("playlists", null, 0, LibraryLayout.SHELF_SIZE, ApiJsonContext.Tolerant.PagePlaylist, cancellationToken)).Items.Select(playlist).ToList();
+            return (await client.LibraryAsync(LibraryKinds.Playlists, 0, LibraryLayout.SHELF_SIZE, cancellationToken)).Items.Select(playlist).ToList();
         return (await client.CollectionAsync(section, playerId, 0, LibraryLayout.SHELF_SIZE, cancellationToken)).Items.Select(album).ToList();
     }
 
@@ -82,9 +81,9 @@ public static class LibraryAlbums
     public static async Task<AlbumShelf> ShelfAsync(this MusicClient client, string albumRef, string list, int offset, int count, CancellationToken cancellationToken)
     {
         if (list == AlbumShelf.SIMILAR)
-            return new AlbumShelf(list, null, await client.AlbumListAsync(albumRef, list, offset, count, ApiJsonContext.Tolerant.PageAlbum, cancellationToken));
+            return new AlbumShelf(list, null, await client.SimilarAlbumsAsync(albumRef, offset, count, cancellationToken));
 
-        ArtistDetail artist = await client.AlbumListAsync(albumRef, list, offset, count, ApiJsonContext.Tolerant.ArtistDetail, cancellationToken);
+        ArtistDetail artist = await client.ArtistAlbumsAsync(albumRef, offset, count, cancellationToken);
         return new AlbumShelf(list, artist.Artist.Name, artist.Albums);
     }
 
@@ -96,6 +95,14 @@ public static class LibraryAlbums
     /// <returns>True for an album of the library that came without its format</returns>
     public static bool LacksFormat(this Album album, ControlInfo? info) =>
         album is { Codec: null, SampleRate: null, MixedFormats: false, FromService: false } && info?.AlbumFormats == true;
+
+    /// <summary>
+    /// The artist of a track in the page of its album
+    /// </summary>
+    /// <param name="track">The track</param>
+    /// <param name="album">The album</param>
+    /// <returns>The artist; null for the one of the album, which the page says by itself</returns>
+    public static string? ArtistOn(this Track track, Album album) => track.Artist != album.Artist ? track.Artist : null;
 
     #endregion
 }
