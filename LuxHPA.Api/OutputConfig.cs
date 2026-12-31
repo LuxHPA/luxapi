@@ -249,6 +249,11 @@ public enum OutputConfigIssueCode
     DsdNeedsExclusive,
 
     /// <summary>
+    /// 24 bits in 32 on WASAPI without exclusive access
+    /// </summary>
+    SampleNeedsExclusive,
+
+    /// <summary>
     /// The device has no hardware volume
     /// </summary>
     HardwareVolumeUnavailable,
