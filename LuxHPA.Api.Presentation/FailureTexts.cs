@@ -2,13 +2,14 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 using LuxHPA.Api.Client;
+using LuxHPA.Api.Json;
 using Microsoft.Extensions.Localization;
 using System.Net;
 
 namespace LuxHPA.Api.Presentation;
 
 /// <summary>
-/// The failures of the requests to LuxDSP and of the tracks in the words of the user
+/// The failures of the requests to LuxDSP, of the tracks and of the control of the music server in the words of the user
 /// </summary>
 public static class FailureTexts
 {
@@ -58,6 +59,15 @@ public static class FailureTexts
             _ => null,
         };
     }
+
+    /// <summary>
+    /// Why the control of the music server that is not connected keeps the music from playing
+    /// </summary>
+    /// <param name="texts">The texts</param>
+    /// <param name="control">The state of the control</param>
+    /// <returns>The text, as «The music server rejected the credentials»</returns>
+    public static string Cause(this IStringLocalizer texts, ControlState control) =>
+        texts[control == ControlState.None ? "server.noControl" : "control.state." + SnakeCaseEnumConverter<ControlState>.Name(control)];
 
     #endregion
 }

@@ -33,14 +33,36 @@ public sealed class FailureTextsTests
     [InlineData(500, "Coda non letta")]
     public void TellsTheCauseTheUserCanActOn(int status, string expected, string? code = null)
     {
-        using ServiceProvider services = new ServiceCollection().AddLogging().AddLocalization().BuildServiceProvider();
-        IStringLocalizer texts = services.GetRequiredService<IStringLocalizer<PresentationTexts>>();
         Exception error = status == 0
             ? new HttpRequestException()
             : new ApiException((HttpStatusCode)status, "refused", code is null ? null : new ErrorBody(code));
-        CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo("it");
 
-        Assert.Equal(expected, texts.Failure("Coda non letta", error));
+        Assert.Equal(expected, ItalianTexts().Failure("Coda non letta", error));
+    }
+
+    /// <summary>
+    /// Each state of a control that is not connected has its words
+    /// </summary>
+    /// <param name="control">The state</param>
+    /// <param name="expected">The text</param>
+    [Theory]
+    [InlineData(ControlState.None, "Nessun server musicale collegato")]
+    [InlineData(ControlState.CredentialsRejected, "Il server musicale ha rifiutato le credenziali")]
+    [InlineData(ControlState.Unreachable, "Server musicale non raggiungibile")]
+    public void TellsWhyTheControlDoesNotPlay(ControlState control, string expected) => Assert.Equal(expected, ItalianTexts().Cause(control));
+
+    #endregion
+
+    #region Private methods
+
+    /// <summary>
+    /// The texts of the interface, in Italian
+    /// </summary>
+    /// <returns>The texts</returns>
+    private static IStringLocalizer ItalianTexts()
+    {
+        CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo("it");
+        return new ServiceCollection().AddLogging().AddLocalization().BuildServiceProvider().GetRequiredService<IStringLocalizer<PresentationTexts>>();
     }
 
     #endregion

@@ -384,6 +384,13 @@ public sealed partial class Formats
     public string TracksLabel(int count) => this._localizer[count == 1 ? "formats.tracks.one" : "formats.tracks.other", count];
 
     /// <summary>
+    /// The count of the tracks of a playlist
+    /// </summary>
+    /// <param name="playlist">The playlist</param>
+    /// <returns>The label; null when the music server does not tell the count</returns>
+    public string? TracksLabel(Playlist playlist) => playlist.TrackCount is int count ? this.TracksLabel(count) : null;
+
+    /// <summary>
     /// What a player of the music server does, in words
     /// </summary>
     /// <param name="state">The state of the player; null for a player the music server does not list</param>
