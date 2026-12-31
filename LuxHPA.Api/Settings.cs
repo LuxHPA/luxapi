@@ -362,7 +362,7 @@ public sealed record RoonProfilesRequest(string Host);
 public sealed record RoonProfile(string Id, string Name);
 
 /// <summary>
-/// A music server found on the network of LuxDSP
+/// A music server found on the network of LuxDSP, or among those of an account
 /// </summary>
 /// <param name="Name">The name of the server</param>
 /// <param name="Address">The address of the server, with its scheme and its port</param>
@@ -386,9 +386,21 @@ public sealed record LoginCode(string Code, string? Link = null);
 /// What became of a login with a code
 /// </summary>
 /// <param name="Settings">
-/// The settings saved with the login; <see langword="null"/> until the user approves the code
+/// The settings saved with the login; <see langword="null"/> until the user approves the code, and for a login to an
+/// account
 /// </param>
-public sealed record LoginOutcome(RuntimeSettings? Settings);
+/// <param name="Servers">
+/// The servers of the account to choose among, once the user approved a login without an address;
+/// <see langword="null"/> before it and for a login to a server
+/// </param>
+public sealed record LoginOutcome(RuntimeSettings? Settings, IReadOnlyList<FoundServer>? Servers = null);
+
+/// <summary>
+/// The choice of a Plex server among those of the account of a login: the source is saved with it
+/// </summary>
+/// <param name="Source">The source to save, at the address of the server</param>
+/// <param name="Code">The code of the login the user approved</param>
+public sealed record PlexServerLogin(SourceUpdate.Plex Source, LoginCode Code);
 
 /// <summary>
 /// The result of a reachability check

@@ -114,6 +114,7 @@ namespace LuxHPA.Api.Json;
 [JsonSerializable(typeof(JellyfinPasswordLogin))]
 [JsonSerializable(typeof(LoginCode))]
 [JsonSerializable(typeof(LoginOutcome))]
+[JsonSerializable(typeof(PlexServerLogin))]
 [JsonSerializable(typeof(PlayerListLive))]
 [JsonSerializable(typeof(PlayerLive))]
 [JsonSerializable(typeof(PlayerSnapshot))]
