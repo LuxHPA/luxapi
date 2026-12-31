@@ -29,7 +29,7 @@ public sealed record OutputConfigDraft(string Name, OutputConfig Config);
 /// <param name="PcmSample">The PCM sample the player is limited to</param>
 /// <param name="Io">How the player writes to the device</param>
 /// <param name="AlsaDoubleOpen">ALSA opens the device twice</param>
-/// <param name="AlsaPcmBridge">ALSA opens PCM at 44.1 kHz on a switch to native DSD</param>
+/// <param name="AlsaPcmBridge">ALSA opens PCM at 44.1 kHz between PCM and native DSD at the same rate</param>
 /// <param name="RealtimePriority">The real-time priority of the output thread</param>
 /// <param name="RateChangeDelayMs">Silence at a change of rate, half before the change and half after it, in milliseconds</param>
 /// <param name="DsdSwitchDelayMs">Silence at a switch between PCM and DSD, half before the switch and half after it, in milliseconds</param>
