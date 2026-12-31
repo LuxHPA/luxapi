@@ -53,6 +53,7 @@ public static class FailureTexts
             >= HttpStatusCode.OK and < HttpStatusCode.Ambiguous => texts["errors.unreachable"].Value,
             HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden => texts["errors.denied"].Value,
             HttpStatusCode.NotFound => texts["errors.notFound"].Value,
+            HttpStatusCode.Conflict when refused.Code == "playlist_exists" => texts["errors.playlistExists"].Value,
             HttpStatusCode.UnprocessableEntity or HttpStatusCode.NotImplemented => texts["errors.notSupported"].Value,
             _ => null,
         };

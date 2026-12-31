@@ -411,6 +411,9 @@
   <data name="errors.notSupported" xml:space="preserve">
     <value>Non supportato dal server</value>
   </data>
+  <data name="errors.playlistExists" xml:space="preserve">
+    <value>Esiste già una playlist con questo nome</value>
+  </data>
   <data name="music.failed" xml:space="preserve">
     <value>{0}: {1}</value>
   </data>
