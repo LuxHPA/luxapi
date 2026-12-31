@@ -19,7 +19,21 @@ public sealed record RuntimeSettings(
     long Revision,
     SourceSettings? Source,
     ulong MaxPipelines,
-    EngineSettings Engine);
+    EngineSettings Engine)
+{
+    /// <summary>
+    /// The music server proposed to the user, until another source is saved; <see langword="null"/> without one
+    /// </summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public ProposedSource? Proposed { get; init; }
+}
+
+/// <summary>
+/// A music server on the machine of LuxDSP that its user has yet to enter
+/// </summary>
+/// <param name="Kind">Its kind, one whose server LuxDSP reads the files of</param>
+/// <param name="Address">Its address, with its scheme and its port</param>
+public sealed record ProposedSource(string Kind, string Address);
 
 /// <summary>
 /// The music server LuxDSP plays from, as the API shows it; the kind is one of those <see cref="SystemInfo.Sources"/>

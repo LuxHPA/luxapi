@@ -45,5 +45,15 @@ public sealed class SettingsClient(ApiClient api)
     public Task<RuntimeSettings> UpdateSettingsAsync(SettingsUpdate settings, CancellationToken cancellationToken) =>
         api.SendAsync<RuntimeSettings>(HttpMethod.Put, SETTINGS_URI, api.Json(settings), cancellationToken);
 
+    /// <summary>
+    /// Proposes a music server to the user of LuxDSP, who enters it; the source in force stays
+    /// </summary>
+    /// <param name="source">The music server</param>
+    /// <param name="cancellationToken">Stops the request</param>
+    /// <returns>The saved settings, without the proposal when the source in force is that server</returns>
+    public Task<RuntimeSettings> ProposeSourceAsync(ProposedSource source, CancellationToken cancellationToken) =>
+        api.SendAsync<RuntimeSettings>(
+            HttpMethod.Post, $"{SETTINGS_URI}/{source.Kind}-proposal", api.Json(source), cancellationToken);
+
     #endregion
 }

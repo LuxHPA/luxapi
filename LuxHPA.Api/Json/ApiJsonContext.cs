@@ -31,6 +31,7 @@ namespace LuxHPA.Api.Json;
 [JsonSerializable(typeof(SetupState))]
 [JsonSerializable(typeof(RuntimeSettings))]
 [JsonSerializable(typeof(SettingsUpdate))]
+[JsonSerializable(typeof(ProposedSource))]
 [JsonSerializable(typeof(SourceCheckRequest))]
 [JsonSerializable(typeof(SourceCheck))]
 [JsonSerializable(typeof(SystemInfo))]
