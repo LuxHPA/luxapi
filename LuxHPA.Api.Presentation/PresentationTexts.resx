@@ -358,7 +358,7 @@
     <value>Hardware rate</value>
   </data>
   <data name="signalPath.deviceDelay" xml:space="preserve">
-    <value>Delay</value>
+    <value>Device delay</value>
   </data>
   <data name="signalPath.undeclared" xml:space="preserve">
     <value>Not reported</value>
@@ -515,6 +515,9 @@
   </data>
   <data name="player.commandFailed" xml:space="preserve">
     <value>The command failed</value>
+  </data>
+  <data name="queue.changed" xml:space="preserve">
+    <value>The queue has changed</value>
   </data>
   <data name="player.volumeFailed" xml:space="preserve">
     <value>Volume not changed</value>
@@ -701,6 +704,9 @@
   </data>
   <data name="player.playlistFailed" xml:space="preserve">
     <value>Playlist not changed</value>
+  </data>
+  <data name="playlist.changed" xml:space="preserve">
+    <value>The playlist has changed</value>
   </data>
   <data name="player.remove" xml:space="preserve">
     <value>Remove</value>

@@ -358,7 +358,7 @@
     <value>Frequenza dell'hardware</value>
   </data>
   <data name="signalPath.deviceDelay" xml:space="preserve">
-    <value>Ritardo</value>
+    <value>Ritardo del dispositivo</value>
   </data>
   <data name="signalPath.undeclared" xml:space="preserve">
     <value>Non dichiarato</value>
@@ -515,6 +515,9 @@
   </data>
   <data name="player.commandFailed" xml:space="preserve">
     <value>Comando non eseguito</value>
+  </data>
+  <data name="queue.changed" xml:space="preserve">
+    <value>La coda è cambiata nel frattempo</value>
   </data>
   <data name="player.volumeFailed" xml:space="preserve">
     <value>Volume non cambiato</value>
@@ -701,6 +704,9 @@
   </data>
   <data name="player.playlistFailed" xml:space="preserve">
     <value>Playlist non modificata</value>
+  </data>
+  <data name="playlist.changed" xml:space="preserve">
+    <value>La playlist nel frattempo è cambiata</value>
   </data>
   <data name="player.remove" xml:space="preserve">
     <value>Rimuovi</value>
